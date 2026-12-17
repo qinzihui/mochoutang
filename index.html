@@ -64,8 +64,8 @@ box(-233,34,-540,96,120,76,lamp,'#442414','#bd6b26');for(let y of [23,154])box(-
 let halo=canvas(488,488);glow(244,244,244,'#ff961d55');face(world,-428,-151,-530,488,488,'',halo)
 for(let i=0;i<7;i++){let a=face(world,222+i*5,18,-594,5,100+R()*38,'rotate('+(-18+R()*36)+'deg)','linear-gradient(#100903 15%,#a57843 16% 80%,#17100b 80%)');a.style.transformOrigin='bottom'}
 box(204,94,-565,61,80,47,'linear-gradient(90deg,#412015,#885430,#2e1910)','#160d08')
-let X,Y,Z,A,B,F,keys={},drag,points=[[-428,98,-950,'洛桥晚望'],[-12,150,-451,'案头诗稿'],[454,15,-824,'潮汐尽头']]
-points.forEach((p,i)=>{let b=document.createElement('button');b.className='tag';b.textContent=p[3];b.onclick=()=>openPage(i===2?3:i);marks.append(b)})
+let X,Y,Z,A,B,F,keys={},drag,points=[[-428,98,-950,'洛桥晚望'],[-12,150,-451,'案头诗稿'],[454,15,-824,'潮汐尽头'],[186,114,-495,'魏王堤']]
+points.forEach((p,i)=>{let b=document.createElement('button');b.className='tag';b.textContent=p[3];b.onclick=()=>openPage(i>=2?i+1:i);marks.append(b)})
 function draw(){F=Math.min(innerWidth*.72,innerHeight*1.02);if(innerWidth<innerHeight)F=innerHeight*.78;view.style.perspective=F+'px';world.style.transform='translateZ('+F+'px) rotateX('+B+'rad) rotateY('+A+'rad) translate3d('+(-X)+'px,'+(-Y)+'px,'+(-Z)+'px)'
 points.forEach(([x,y,z],i)=>{x-=X;y-=Y;z-=Z;let u=x*Math.cos(A)+z*Math.sin(A),v=z*Math.cos(A)-x*Math.sin(A),d=-v*Math.cos(B)-y*Math.sin(B),l=innerWidth/2+F*u/d,t=innerHeight/2+F*(y*Math.cos(B)-v*Math.sin(B))/d,b=marks.children[i];if(innerWidth<innerHeight&&Math.abs(A)<.04&&Math.abs(B)<.04&&X===0&&Z===70){l=innerWidth*[.19,.5,.81][i];t=innerHeight*[.59,.73,.59][i]}b.hidden=d<30||l<48||l>innerWidth-48||t<80||t>innerHeight-15;b.style.left=l+'px';b.style.top=t+'px'})}
 function reset(){X=Y=A=B=0;Z=70;draw()}reset();onresize=draw
@@ -77,8 +77,8 @@ for(let b of pad.querySelectorAll('button')){b.onpointerdown=e=>{b.setPointerCap
 function move(f,s){let x=clamp(X+Math.sin(A)*f+Math.cos(A)*s,-920,920),z=clamp(Z-Math.cos(A)*f+Math.sin(A)*s,-754,920);if(Math.abs(x)>400||z> -322){X=x;Z=z;draw()}}
 view.onwheel=e=>move(-Math.sign(e.deltaY)*40,0)
 let last=0;function tick(t){let k=Math.min(35,t-last)*.35;last=t;if(!sheet.open&&trip.hidden){let f=(keys.w||0)-(keys.s||0),s=(keys.d||0)-(keys.a||0);if(f||s)move(f*k,s*k)}requestAnimationFrame(tick)}tick(0)
-function openPage(i){keys={};if(i===3){location.href='tide.html';return}if(!i){trip.hidden=false;trip.firstElementChild.src='luoqiao.html';return}
-page.innerHTML=['','<h2>洛桥晚望</h2>唐 · 孟郊<p>天津桥下冰初结，洛阳陌上人行绝。<br>榆柳萧疏楼阁闲，月明直见嵩山雪。</p><button onclick="sheet.close();openPage(0)">入画看雪　→</button>','<h2>莫愁堂</h2>一间收藏诗文与三维作品的书斋。<article><p>拖动画面环顾，按 WASD 或用屏幕方向键行走。点右上方小屋归位，点音符开关琴音。</p>左侧画卷通往洛桥，右侧书架可进入《潮汐尽头》。低头可翻阅案上诗稿。</article><button onclick="sheet.close();openPage(0)">洛桥晚望</button><button onclick="openPage(1)">案头诗稿</button><button onclick="sheet.close();openPage(3)">潮汐尽头</button>'][i];if(!sheet.open)sheet.showModal()}
+function openPage(i){keys={};if(i===4){location.href='weiwang.html';return}if(i===3){location.href='tide.html';return}if(!i){trip.hidden=false;trip.firstElementChild.src='luoqiao.html';return}
+page.innerHTML=['','<h2>洛桥晚望</h2>唐 · 孟郊<p>天津桥下冰初结，洛阳陌上人行绝。<br>榆柳萧疏楼阁闲，月明直见嵩山雪。</p><button onclick="sheet.close();openPage(0)">入画看雪　→</button>','<h2>莫愁堂</h2>一间收藏诗文与三维作品的书斋。<article><p>拖动画面环顾，按 WASD 或用屏幕方向键行走。点右上方小屋归位，点音符开关琴音。</p>左侧画卷通往洛桥，右侧书架可进入《潮汐尽头》。案上诗稿旁的书卷通往魏王堤。</article><button onclick="sheet.close();openPage(0)">洛桥晚望</button><button onclick="openPage(1)">案头诗稿</button><button onclick="sheet.close();openPage(3)">潮汐尽头</button><button onclick="openPage(4)">魏王堤</button>'][i];if(!sheet.open)sheet.showModal()}
 function leave(){trip.hidden=true;trip.firstElementChild.src='about:blank';keys={}}
 let ac,timer;function sound(b){if(timer){clearInterval(timer);timer=0;ac.close();b.style.color='';return}ac=new AudioContext();b.style.color='#ffb049';let ring=()=>{let t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[196,220,293.66,329.63,392,440][Math.floor(R()*6)];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+4);o.connect(g).connect(ac.destination);o.start();o.stop(t+4)};ring();timer=setInterval(ring,2500)}
 </script></html>

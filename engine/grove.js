@@ -1,0 +1,217 @@
+// Deterministic skeletons and buds. Growth displaces real vertices, including in the shadow pass.
+function grove(scene,light){
+ const V=T.Vector3,vec=(...a)=>new V(...a),up=vec(0,1,0)
+ const polar=(a,r,h)=>vec(Math.cos(a)*r,h,Math.sin(a)*r)
+ let seed=1909
+ const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const trees=[],slots=new Map(),peaches=[],subjects={}
+ const vertex=`
+ attribute vec3 delta;
+ attribute vec4 info;
+ uniform float spring,tick;
+ uniform vec2 wind;
+ varying vec4 vAttr;
+ varying vec3 vCoord;
+ `
+ const deform=`
+ float kind=info.x,phase=info.y;
+ float g=smoothstep(.04+.37*phase,.48+.19*phase,spring);
+ float flower=smoothstep(.035+.41*phase,.39+.18*phase,spring)*(1.-smoothstep(.68+.17*phase,.87+.13*phase,spring));
+ float scale=kind<1.5?1.:kind<2.5?.018+.982*g:kind<3.5?.075+.925*flower:kind<4.5?.52+.58*g:1.;
+ vec3 transformed=position+delta*scale;
+ float gust=dot(position.xz,vec2(.46,.29))+.42*position.y;
+ transformed.xz+=wind*info.z*(.42*sin(tick*1.4+gust)+.29*sin(.72*tick+gust*.62)+.17*sin(tick*2.4+gust*1.6));
+ vAttr=vec4(kind,phase,info.w,g);vCoord=transformed;
+ `
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide})
+ const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+ for(let m of [mat,depth])m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,light.U)
+  sh.vertexShader=vertex+sh.vertexShader.replace('#include <begin_vertex>',deform)
+  if(m===depth)return
+  sh.fragmentShader=noiseGLSL+`
+   varying vec4 vAttr; varying vec3 vCoord; uniform float spring,daylightK;uniform vec3 sunDir;
+   `+sh.fragmentShader.replace('#include <color_fragment>',`
+   float i=vAttr.x,r=vAttr.y,g=vAttr.w;
+   vec3 col;
+   if(i<.5){
+    vec2 bark=vec2(vCoord.x+vCoord.z*.59,vCoord.y*.32);
+    float f=noise(bark*32.+noise(bark*9.)*3.)+.55*noise(bark*112.);
+    col=mix(vec3(.042,.032,.025),vec3(.176,.133,.095),f*.63+noise(vCoord.xy*91.)*.19);
+   }else if(i<1.5)col=mix(vec3(.19,.107,.044),vec3(.31,.36,.061),spring);
+   else if(i<2.5)col=mix(vec3(.62,.68,.145),mix(vec3(.027,.123,.016),vec3(.205,.335,.048),r),g);
+   else if(i<3.5)col=mix(vec3(1.,.16,.25),vec3(1.,.78,.75),r);
+   else if(i<4.5)col=mix(vec3(.56,.357,.125),mix(vec3(.053,.131,.021),vec3(.26,.34,.066),r),g);
+   else col=vec3(.21,.157,.105);
+   col*=vAttr.z;
+   diffuseColor.rgb=col;
+   if(i>1.5&&i<4.5){
+     float back=pow(max(0.,dot(sunDir,normalize(vCoord-cameraPosition))),4.);
+     totalEmissiveRadiance+=col*(.075+.54*back)*daylightK;
+   }`)
+ }
+ let p,d,a,idx
+ function begin(){p=[];d=[];a=[];idx=[]}
+ function vert(pos,delta,type,r,flex,shade){
+   let k=p.length/3;p.push(pos.x,pos.y,pos.z);d.push(delta.x,delta.y,delta.z);a.push(type,r,flex,shade);return k
+ }
+ function commit(){
+   let g=new T.BufferGeometry()
+   for(let [name,arr,n] of [['position',p,3],['delta',d,3],['info',a,4]])g.setAttribute(name,new T.Float32BufferAttribute(arr,n))
+   // Compute normals on mature leaves.
+   const pos=g.attributes.position.array
+   for(let i=0;i<pos.length;i++)pos[i]+=d[i]
+   g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();g.boundingSphere.radius+=1
+   pos.set(p)
+   const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=depth;scene.add(m)
+   return m
+ }
+ const zero=vec()
+ function wood(A,B,r1,r2,facets=5,kind=0,f0=0,f1=0){
+   const dir=B.clone().sub(A).normalize(),X=dir.clone().cross(Math.abs(dir.y)>.96?vec(1,0,0):up).normalize(),Y=X.clone().cross(dir)
+   let first=p.length/3
+   for(let j=0;j<facets;j++){
+    let q=j*6.283185/facets,rad=X.clone().multiplyScalar(Math.cos(q)).addScaledVector(Y,Math.sin(q))
+    let k=vert(A.clone().addScaledVector(dir,-r1*.48).addScaledVector(rad,r1),zero,kind,.5,f0,1)
+    vert(B.clone().addScaledVector(dir,r2*.39).addScaledVector(rad,r2),zero,kind,.5,f1,1)
+    let n=first+2*((j+1)%facets);idx.push(k,k+1,n,n,k+1,n+1)
+   }
+ }
+ function blade(O,tip,side,type,r,flex,shade=1){
+   if(type===2&&tip.length()<.31){
+    let k=vert(O,zero,type,r,flex,shade*.64)
+    for(let j=1;j<=3;j++){
+      let f=j*.25,v=tip.clone().multiplyScalar(f)
+      v.y+=Math.sin(f*Math.PI)*.026
+      for(let sign of [-1,1])vert(O,v.clone().addScaledVector(side,sign*(j===2?1:.67)),type,r,flex+f*.028,shade*(sign===1?1.14:.78))
+    }
+    vert(O,tip,type,r,flex+.029,shade*1.24)
+    idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4,k+3,k+5,k+4,k+4,k+5,k+6,k+5,k+7,k+6)
+    return
+   }
+   let k=vert(O,zero,type,r,flex,shade*.58)
+   vert(O,tip.clone().multiplyScalar(.4).add(side),type,r,flex+.012,shade)
+   vert(O,tip,type,r,flex+.029,shade*1.3)
+   vert(O,tip.clone().multiplyScalar(.42).sub(side),type,r,flex+.012,shade*.85)
+   idx.push(k,k+1,k+2,k,k+2,k+3)
+ }
+ function blossom(O,size,detail){
+   let angle=R()*6.28,X=polar(angle,size,0),Y=X.clone().cross(polar(angle+1.57,R(),R()-.5).normalize())
+   let r=.12+.83*R(),f=.062
+   if(!detail){blade(O,X.clone().multiplyScalar(2),Y,3,r,f);return}
+   for(let j=0;j<5;j++){
+    let t=1.2566*j
+    let tip=X.clone().multiplyScalar(Math.cos(t)).addScaledVector(Y,Math.sin(t)),side=Y.clone().multiplyScalar(Math.cos(t)*.62).addScaledVector(X,-Math.sin(t)*.62)
+    let k=vert(O,zero,3,r,f,.38)
+    for(let q of [-1,-.65,.15,.8,1]){
+     let v=tip.clone().multiplyScalar(.52+.47*Math.sqrt(1-q*q)).addScaledVector(side,q)
+     v.y+=size*.18;vert(O,v,3,r,f,1.23)
+    }
+    for(let l=1;l<5;l++)idx.push(k,k+l,k+l+1)
+    let st=tip.multiplyScalar(.25);st.y+=size*.25
+    vert(O,st,3,.35,f,1.9);vert(O,st.clone().addScaledVector(side,.17),3,.36,f,2)
+    idx.push(k,k+6,k+7)
+   }
+ }
+ function tree(t,detail){
+   seed=t.seed
+   const {o,h,peach}=t
+   let root=o.clone();root.y-=.34
+   const turn=R()*6.28,lean=.04+R()*.073
+   let crown=root.clone()
+   for(let i=0;i<5;i++){
+    let next=crown.clone().add(polar(turn+Math.sin(i*1.6),h*lean*.25,h*.065))
+    wood(crown,next,h*(.034-i*.003),h*(.031-i*.003),detail?16:7);crown=next
+    if(detail)wood(root.clone().add(polar(i*1.26,.69,.13)),root.clone().add(polar(turn,.09,.78)),.054,.12,6)
+   }
+   for(let i=0;i<6;i++){
+    let dir=turn+2.4*i+R()*.7,scale=.7+.47*R()
+    let mid=crown.clone().add(polar(dir,h*.14*scale,h*(.09+R()*.15)))
+    let joint=mid.clone().add(polar(dir+.5-R(),h*.08,h*(.11+R()*.1)))
+    wood(crown,mid,h*.018,h*.013,7);wood(mid,joint,h*.013,h*.009,6)
+    for(let j=0;j<(detail?5:3);j++){
+     let ang=dir+(R()-.5)*2.95,arm=joint.clone().add(polar(ang,h*(.065+R()*.135),h*(R()*.28-.055)))
+     wood(joint,arm,.062,.03,5)
+     for(let k=0;k<(detail?5:3);k++){
+      let rot=ang+R()*3-1.5,tip=arm.clone().add(polar(rot,h*(.04+.13*R()),h*(R()*.19-.045)))
+      wood(arm,tip,.03,.007,3,0,0,.062)
+      if(detail&&Math.abs(t.u-224.1)<.5&&(!subjects.perch||arm.z>subjects.perch.z))subjects.perch=arm.clone()
+      if(peach){
+       for(let b=0;b<(detail?4:2);b++){
+        let v=arm.clone().lerp(tip,.18+R()*.82),end=v.clone().add(polar(rot+R()*4-2,.22+R()*.37,R()*.53))
+        wood(v,end,.009,.002,3,0,.045,.062)
+        for(let l=0;l<4;l++){
+          let O=v.clone().lerp(end,R())
+          blossom(O,(detail?.049:.133)*(.69+R()*.8),detail)
+          blade(O,polar(l*4,.145,.08),polar(l*4+1.57,.035,.012),2,.86,.06,.7)
+        }
+       }
+      }else{
+       let l=h*(.135+R()*.49),sway=.11+R()*.4
+       let count=detail?10:5,prev=tip
+       for(let b=1;b<=count;b++){
+        let q=b/count,O=tip.clone().add(polar(rot,.36*Math.sin(q*2.3)+q*sway,-l*q))
+        let flex=.062+q*q*.27
+        if(detail&&Math.abs(t.u-203.7)<.4&&O.y>129.8&&O.y<130.75&&(!subjects.bud||subjects.bud.z<O.z))subjects.bud=O.clone()
+        wood(prev,O,.013-.009*q,.012-.009*q,3,1,.062+(q-1/count)**2*.27,flex)
+        for(let j=0;j<4;j++){
+         let r=R(),rot2=rot+j*2.4+b*1.1,size=(detail?.194:.42)*(.55+R()*.8)
+         let B=prev.clone().lerp(O,R())
+         blade(B,polar(rot2,size*(.35+.64*r),-size*(.51+.6*R())),polar(rot2+1.57,size*.105,.012),2,(t.u>199&&t.u<208?r*.44:r),flex,.75+.23*q)
+        }
+        prev=O
+       }
+      }
+     }
+    }
+   }
+ }
+ function add(u,offset,peach,h){
+  if(Math.abs(u-224)<1||Math.abs(u-213)<1){peach=true;h=5.2}
+  const o=Pond.at(u,offset),t={u,o,peach,h,seed:Math.floor(R()*1e8)}
+  trees.push(t);if(peach)peaches.push(t)
+ }
+ for(let u=116;u<931;u+=8+R()*8){
+  add(u,Pond.path(u)-3.1-R()*1.25,false,7+R()*4.4)
+  let x=u+4+R()*5
+  add(x,Pond.path(x)+3.45+R()*.85,R()<.47,6.8+R()*2.9)
+ }
+ for(let u=124;u<930;u+=14+R()*17)add(u,Pond.far(u)+12+R()*4,false,9+R()*6)
+ for(let u=117;u<936;u+=7+R()*8)add(u,Pond.far(u)+4+R()*7,true,5.4+R()*4)
+ function verge(u){
+  for(let i=0;i<2450;i++){
+   let x=u+R()*16,sg=R()<.5?-1:1,l=1.12+R()*6.2,offset=Pond.path(x)+sg*l
+   let O=Pond.at(x,offset);if(O.y<127.22)continue
+   O.y-=.05
+   let h=(.14+R()**2*.37)*Math.min(1,l-.7)*(O.y<127.9?1.85:1)
+   for(let j=0;j<6;j++){
+    let an=j*2.4+R(),r=R()
+    blade(O.clone().add(polar(an,r*.085,0)),polar(an,h*r*.84,h*(1.-r*.57)),polar(an+1.57,.004+R()*.009,.003),4,r,.011,.74+R()*.35)
+   }
+  }
+  for(let j=0;j<255;j++){
+    let x=u+R()*16,O=Pond.at(x,Pond.path(x)+R()*4-2)
+    let w=.008+.049*R()**3
+    wood(O, O.clone().add(polar(R()*6,w*.22,w*.67)),w,w*.3,5,5)
+  }
+ }
+ // Stable high detail close to the viewer, reduced meshes for the outer band.
+ let last=''
+ function update(camera,quality){
+  const pos=camera.position,[x]=Pond.uv(pos)
+  let key=[Math.round(x/5),Math.round(pos.z/12),Math.round(pos.y/15),quality].join()
+  if(last===key)return
+  last=key
+  let live=new Set()
+  const ensure=(id,f)=>{live.add(id);if(!slots.has(id)){begin();f();slots.set(id,commit())}}
+  for(let t of trees){
+   let dist=t.o.distanceTo(pos)
+   if(dist>[130,180,250,370][quality])continue
+   let near=dist<[11,15,19,31][quality]
+   ensure(t.seed+'_'+near,()=>tree(t,near))
+  }
+  for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[26,38,58,76][quality])ensure('g'+u,()=>{seed=u;verge(u)})
+  for(let [id,m] of slots)if(!live.has(id)){scene.remove(m);m.geometry.dispose();slots.delete(id)}
+ }
+ return {update,trees,peaches,depth,subjects}
+}
