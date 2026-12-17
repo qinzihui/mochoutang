@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c1523"><title>潮汐尽头｜The Last Tide</title><link rel="stylesheet" href="tide.css"></head>
+<body>
+<canvas id="scene" aria-label="海岸三维模拟，拖动环视，双指缩放"></canvas>
+<div id="vignette"></div><div id="worlds"></div>
+<header>
+<div class="brand"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="25" cy="24" r="17"/><path d="M8 22C15 23 22 25 28 23S40 18 42 20M9 28Q19 32 34 25L42 23M12 34Q27 35 40 29"/><path d="M12 25C-18 50 32 23 45 13Q52 7 39 12" stroke-width="1.6"/><circle cx="37" cy="7" r="2.3" fill="currentColor" stroke="none"/></svg><div>潮汐尽头<small>THE LAST TIDE</small></div></div>
+<nav class="glass"><button id="scenario" data-open="scenario"><i i="Clapperboard"></i><span id="story"></span><i i="ChevronDown"></i></button><b></b><button data-open="place"><i i="MapPin"></i><span id="spot"></span><i i="ChevronDown"></i></button></nav>
+<div class="tools"><button class="glass" title="回莫愁堂" aria-label="回莫愁堂" onclick="location.href='./'"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7M5 10v11h14V10M10 21v-7h4v7"/></svg></button><button class="glass" id="audio" title="环境音" aria-label="环境音"><i i="VolumeX"></i></button><button id="full" class="glass" title="全屏" aria-label="全屏"><i i="Maximize"></i></button><button class="glass" data-open="settings" title="设置与存档" aria-label="设置与存档"><i i="Settings2"></i></button></div>
+</header>
+<aside class="glass">
+<button data-open="lens" aria-label="望远镜" hint="望远镜"><i i="Telescope"></i></button>
+<button id="lock" aria-label="跟踪月球" hint="跟踪月球"><i i="Scan"></i></button>
+<b></b>
+<button data-open="data" aria-label="物理数据" hint="物理数据"><i i="ChartSpline"></i></button>
+<button data-open="compare" aria-label="分屏对比" hint="分屏对比"><i i="Columns2"></i></button>
+<button data-open="experiment" aria-label="实验设置" hint="实验设置"><i i="Orbit"></i></button>
+</aside>
+<section id="focusinfo"></section>
+<div id="stick"><div></div></div><div id="rise"><button id="up" class="glass" aria-label="升高"><i i="ChevronUp"></i></button><button id="down" class="glass" aria-label="下降"><i i="ChevronDown"></i></button></div>
+<div id="notice"></div>
+<div id="hud">
+<div id="readouts"><div class="samples">
+<span><i i="Moon"></i>视直径 <strong id="angular"></strong></span><b></b>
+<span><i i="Activity"></i>引潮力 <strong id="factor"></strong></span><b></b>
+<span><i i="Waves"></i>潮位 <strong id="level"></strong></span>
+</div><button id="hide" title="隐藏界面"><i i="EyeOff"></i> 隐藏界面</button></div>
+<main class="glass">
+<div class="distance">
+<button data-open="distances" id="radius"><i i="Orbit"></i><span id="distLabel">地月距离</span><strong id="km">384,400</strong><small>km</small><i i="ChevronDown"></i></button>
+<button data-open="experiment" class="sub"><i i="SlidersHorizontal"></i><span id="mode">自由实验</span><i i="ChevronDown"></i></button>
+</div>
+<div class="ruler"><input type="range" id="distance" aria-label="地月中心距离" min="0" max="100000" step="1">
+<div id="ticks"></div></div>
+<div class="play">
+<button id="toggle" aria-label="播放或暂停"></button>
+<button id="step" title="单步推进 1 秒" aria-label="单步推进 1 秒"><i i="StepForward"></i></button>
+<button id="restart" title="重置场景" aria-label="重置场景"><i i="RotateCcw"></i></button>
+<button id="speed" class="sub" data-open="speed"><span></span><i i="ChevronDown"></i></button>
+<b></b>
+<button data-open="time" id="date"><i i="Clock3"></i><span id="tod"></span><small id="ymd"></small></button>
+<input type="range" id="timeline" aria-label="模拟时间轴" min="0" max="86400" step="1">
+<button data-open="time" id="jump" title="跳转时间或事件"><i i="FastForward"></i><span>快进</span></button>
+</div>
+</main>
+</div>
+<button id="show" class="glass" aria-label="显示界面"><i i="Eye"></i></button>
+<section id="panel" class="glass"><div class="heading"><strong></strong><button id="close" aria-label="关闭"><i i="X"></i></button></div><div id="content"></div></section>
+<div id="error"></div><script src="tide.js"></script></body></html>
