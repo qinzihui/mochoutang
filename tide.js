@@ -3971,6 +3971,9 @@ function fd(n){let e={...yt,mapColor:{value:n?Ou.load("earth.jpg"):lunarMap("moo
  col+=vec3(.065,.052,.04)*air*sunlight*eclipse;
  vec3 excess=max(col-vec3(.76),vec3(0.));
  col=min(col,vec3(.76))+.23*(1.-exp(-excess/.23));
+ float moonLight=dot(col,vec3(.2126,.7152,.0722));
+ col+=.235*smoothstep(.30,.76,moonLight)*(vec3(1.)-col);
+
  col=mix(col,horizon()*.51,air*.31*exp(-max(0.,moonDir.y)*6.));
  #endif
  if(air>.9){
