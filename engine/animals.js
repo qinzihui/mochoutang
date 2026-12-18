@@ -43,7 +43,9 @@ function animals(scene,garden,light){
   oval(head,black,k*.092,-.31,-.49,.024,.025,.037)
   const ear=group(head,k*.083,.095,-.06);ear.rotation.z=-k*.24
   body(ear,coat,[[0,0,.036,.043],[.09,-.009,.043,.052],[.17,-.037,.026,.034],[.22,-.058,.002,.002]])
-  oval(ear,0x38201a,0,.113,.018,.026,.077,.012,-.22)
+  oval(ear,0x38201a,0,.111,-.058,.026,.077,.011,-.19)
+  cord(head,leather,.014,[0,.149,-.009],[k*.081,.125,.025],[k*.133,.046,.022],[k*.154,-.05,-.078])
+  oval(head,brass,k*.133,.046,.031,.015,.015,.01)
   oval(head,0x150e0c,k*.14,-.042,-.174,.021,.027,.031)
   oval(head,0xffebc8,k*.159,-.032,-.185,.004,.005,.005)
   cord(head,leather,.015,[k*.086,.1,.04],[k*.15,-.063,-.084],[k*.114,-.279,-.373])
@@ -62,9 +64,16 @@ function animals(scene,garden,light){
  }
  oval(torso,leather,0,1.577,.03,.335,.113,.409)
  for(let j of [-1,1])oval(torso,0x562918,0,1.662,j*.332,.317,.153,.073)
+ // The mane follows the poll and crest, then falls to one side of the neck.
+ body(neck,black,[[.71,-.605,.025,.022],[.758,-.53,.061,.042],[.728,-.39,.071,.056],[.595,-.164,.067,.066],[.391,.047,.056,.052],[.284,.13,.019,.019]])
+ for(let i=0;i<64;i++){
+  const f=i/63,b=.014*sin(i*3.9),x=.052+.025*f
+  const y=.787-.48*f*f-.025*f,z=-.557+.678*f
+  cord(neck,[0x321f18,0x231615,0x493026,0x39231b][i%4],.009,
+   [-.02,y-.044,z],[x*.54,y+b*.33,z+.013],[x+.027,y-.034+b,z+.048],
+   [.155+f*.1,y-.19+b,z+.128],[.16+f*.11,y-.265+b*2,z+.19])
+ }
  for(let i=0;i<38;i++){
-  const r=i/38,q=.55*r
-  cord(neck,i%4?black:0x43291c,.011,[0,.692-q*.64,-.55+q],[.025,.763-q*.6,-.56+q],[.101,.683-q*.6,-.5+q],[.13+r*.1,.515-q*.68,-.465+q])
   cord(tail,black,.013,[0,0,0],[.067*cos(i*2),-.22,.208],[.11*sin(i),-.66,.245], [.093*cos(i),-.96-.17*sin(i*3),.328])
  }
  const pairs=[]
@@ -174,7 +183,8 @@ function animals(scene,garden,light){
   }
   const speed=Math.min(1,vel)
   torso.position.y=.01*sin(t*1.4)+.024*speed*sin(stride*2)
-  neck.rotation.x=.051*sin(t*.78)+speed*.033*cos(stride)-(state.graze?.87:0)
+  const nod=.036*sin(t*.78)+speed*.029*cos(stride)-(state.graze?.87:0)
+  neck.rotation.x=mix(neck.rotation.x,nod,1-Math.exp(-5*dt))
   head.rotation.y=.095*sin(.88*t)
   tail.rotation.z=.18*sin(t*2)*sin(t*.56)
   for(let {leg,lower,k,j} of legs){

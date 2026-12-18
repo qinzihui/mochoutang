@@ -1,23 +1,87 @@
 (async()=>{
  const $=id=>document.getElementById(id),canvas=$('view')
  const mobile=matchMedia('(pointer:coarse)').matches
- const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.075,86000),V=T.Vector3
+ const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
+ const R=gl?new T.WebGLRenderer({canvas,context:gl,logarithmicDepthBuffer:true}):null
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.075,190000),V=T.Vector3
  const A=Pond.at,L=Pond.path,along=(u,y)=>A(u,L(u),y)
  const S={season:.69,minutes:-31,clock:0,wind:1.1,angle:25,weather:0,era:'wei',velocity:0}
- const light=daylight(scene,R,camera),audio=soundscape()
+ const audio=soundscape()
  await load()
- const profile=Pond.profile(S.era),lod=terrain(scene,light.land,profile)
- const city=new T.Group(),phases=[];scene.add(city);build(city,light.city,profile)
+ const root=$('observatory').attachShadow({mode:'open'})
+ root.append($('observationUI').content.cloneNode(true))
+ const guide=Route.guide(),profile=Pond.profile(S.era)
+ const city=new T.Scene(),forest=new T.Group(),life=new T.Group(),landRoot=new T.Group(),phases=[]
+ const light=R?daylight(scene,R,camera):null,dayFog=scene.fog
+ const lake=Pond.surface(light?.water)
+ scene.add(landRoot,city,lake,forest,life)
+ build(city,light?.city,profile)
  for(let m of city.children){
    let name=m.userData.groups[0]?.name||''
    if(name.startsWith('分期-'))phases.push([m,name.slice(3)])
-   m.receiveShadow=true;m.castShadow=true;delete m.userData.groups
+   m.receiveShadow=true;m.castShadow=true
  }
- const lake=Pond.surface(light.water);scene.add(lake)
- const garden=grove(scene,light),actors=animals(scene,garden,light),horse=actors.horse
+ let observing=false,night=false
+ const obs=observation({root,canvas,scene,camera,renderer:R,city,lake,guide,
+  actions:{isNight:()=>night,dayTime:()=>format(solar(S.season,S.minutes).time),roam:returnToSpring,light:changeLight,
+   settings:settings=>{S.eye=settings.eye;forest.visible=settings.city},lod:updateTerrain,day:drawDay}})
+ const lod=terrain(landRoot,(light||obs.sun).land,profile)
+ const garden=R?grove(forest,light):null,actors=R?animals(life,garden,light):null,horse=actors?.horse
+ function updateTerrain(x,z){
+  lod(x,z)
+  if(night||force){
+   const mat=(night?obs.sun:light).land
+   landRoot.traverse(m=>{if(m.isMesh)m.material=mat})
+  }
+  garden?.update(camera,quality)
+ }
+ function changeLight(v){
+  night=v||!R
+  const style=night?obs.sun:light
+  for(const m of city.children)m.material=night?style.cityMat:style.city
+  for(const m of lake.children)m.material=style.water
+  if(R){
+   light.sky.visible=life.visible=!night
+   obs.sun.sky.visible=night
+   scene.fog=night?null:dayFog
+   R.shadowMap.enabled=!night
+   R.toneMapping=night?T.NoToneMapping:T.ACESFilmicToneMapping
+   if(night){
+    light.U.spring.value=0;light.U.daylightK.value=0;light.U.wind.value.set(0,0)
+    light.key.intensity=0;light.hemi.intensity=.05
+   }
+  }
+  force=true;obs.refresh(night)
+ }
+ function drawDay(dt){
+  let sim=pause?0:dt;S.clock+=sim
+  light.update(S,obs.settings);actors.update(S,sim,camera)
+  light.draw(lake,force||frame++%[6,5,4,2][quality]===0);force=false
+ }
+ function observe(moon,tool,first=false){
+  take();guide.stop();pointers.clear()
+  if(mounted&&mode===0){camera.position.copy(point);camera.position.y+=S.eye}
+  auto=mounted=lead=false
+  if(horse)horse.visible=actors.self.g.visible=false
+  canvas.onclick=canvas.onlostpointercapture=null
+  observing=true;entered=false;audio.pause();window.speechSynthesis?.cancel()
+  $('cover').hidden=$('hud').hidden=true;$('observatory').hidden=false
+  changeLight(moon);obs.start(first,tool)
+ }
+ function returnToSpring(){
+  if(!R)return
+  guide.stop();observing=false;entered=true;changeLight(false)
+  $('observatory').hidden=true
+  for(const [obj,handlers] of bindings)Object.assign(obj,handlers)
+  keys={};stick.fill(0);turn.fill(0);lift=0
+  point=camera.position.clone();yaw=-camera.rotation.y;pitch=camera.rotation.x
+  mode=Math.abs(point.y-floor(point)-S.eye)<.65?0:2
+  if(!mode)ground()
+  fov=camera.fov<17?57:clamp(camera.fov,17,90);crouch=false
+  qualitySet(quality);panel();hide(false);audio.start()
+ }
  let pixel=1,quality=mobile?1:2,frame=0,stamp=0,count=0,last=0,raf
- let entered=false,mounted=false,auto=false,lead=false,crouch=false,mode=0,dir=-1
+ let entered=false,mounted=false,auto=false,lead=false,crouch=false,mode=0
  let tour=-1,pause=false,play=0,photo=false,freeze=false,force=true
  let yaw,pitch,fov=57,keys={},stick=[0,0],turn=[0,0],lift=0
  let point=along(243),held=0
@@ -38,7 +102,7 @@
   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
   resize()
  }
- window.onresize=()=>qualitySet(quality);qualitySet(quality)
+ window.onresize=()=>qualitySet(quality);if(R)qualitySet(quality)
  const format=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
  function sync(){
   $('hud').classList.toggle('cinema',tour>=0)
@@ -54,6 +118,7 @@
    $(id).value=v;$(id+'Out').value=Math.round(v*10)/10+unit
   }
   $('minutes').value=S.minutes;$('weather').selectedIndex=S.weather===0?0:S.weather>.7?2:1
+  $('walkToBridge').textContent=guide.label(point)
   $('ride').textContent=mounted?'下马':'上马'
   $('wander').classList.toggle('on',auto);$('low').classList.toggle('on',crouch)
   $('lead').classList.toggle('on',lead);$('mode').textContent=['第一人称','第三人称','飞行'][mode]
@@ -79,7 +144,7 @@
   if(!v&&photo){photo=false;pause=freeze}
  }
  function cover(){
-  entered=false;hide(true);$('cover').hidden=false
+  guide.stop();entered=false;hide(true);$('cover').hidden=false
   audio.pause();window.speechSynthesis?.cancel()
   preset('wei');S.minutes=-28;horse.visible=false
   point=along(243);look(point,along(222));pitch=-.08;fov=57;mode=0
@@ -89,7 +154,7 @@
   entered=true;$('cover').hidden=true;hide(false);panel()
   preset(id==='bai'?'bai':'wei')
   point=along(243);look(point,A(225,L(225)+4,129));pitch=-.082
-  mounted=auto=id==='bai';dir=-1;held=0;horse.visible=mounted
+  mounted=auto=id==='bai';held=0;horse.visible=mounted;if(auto)guide.start(point)
   if(id==='free'){S.season=.44;S.minutes=-48}
   audio.start();audio.read(scrolls[S.era].lines);sync()
  }
@@ -108,8 +173,8 @@
   tour=-1;point=camera.position.clone();look(point,point.clone().add(camera.getWorldDirection(new V())))
   fov=camera.fov;mode=2;auto=mounted=false;$('line').textContent='';sync()
  }
- $('switch').onclick=()=>{take();auto=false;preset(S.era==='wei'?'bai':'wei');audio.read(scrolls[S.era].lines)}
- function stopMove(){take();auto=false;play=0}
+ $('switch').onclick=()=>{take();guide.stop();auto=false;preset(S.era==='wei'?'bai':'wei');audio.read(scrolls[S.era].lines)}
+ function stopMove(){take();guide.stop();auto=false;play=0}
  const bind=(id,fn)=>$(id).oninput=e=>{stopMove();fn(+e.target.value);force=true;sync()}
  bind('season',v=>S.season=v);bind('day',v=>S.season=(v-38)/115)
  bind('fov',v=>fov=v)
@@ -117,37 +182,51 @@
  $('quality').onchange=()=>qualitySet($('quality').selectedIndex)
  $('pause').onclick=$('time').onclick=()=>{pause=!pause;sync()}
  $('play').onclick=()=>{
-  take();auto=false
+  take();guide.stop();auto=false
   if(play)play=0
   else{S.season=0;play=1/Number($('seconds').value);pause=false;panel()}
   sync()
  }
- function floor(p){
-  let [u,d]=Pond.uv(p)
-  return Math.abs(u)<=9.65&&Math.abs(d+Pond.bank(u))<=110?133.55:Pond.height(u,d)
- }
+ const floor=p=>Route.floorAt(p.x,p.z)
  function ground(){point.y=Math.max(127.52,floor(point))}
  function saddle(){
-   take();auto=lead=crouch=false;mounted=!mounted;mode=0;ground()
-   if(mounted){horse.position.copy(point);horse.rotation.y=-yaw;horse.visible=true}
-   else{point.x+=Math.cos(yaw)*1.25;point.z+=Math.sin(yaw)*1.25;ground()}
-   sync()
- }
- $('ride').onclick=saddle
- $('wander').onclick=()=>{
-   take()
-   if(auto)auto=false
+   take();guide.stop();auto=lead=crouch=false;mounted=!mounted;mode=0;ground()
+   if(mounted){horse.position.copy(point);horse.rotation.set(0,-yaw,0);horse.visible=true}
    else{
-    let [x]=Pond.uv(point);x=clamp(x,122,922);dir=x<155?1:-1
-    point=along(x);mode=0;auto=mounted=true;lead=crouch=false;held=0
+    const x=point.x+Math.cos(yaw)*1.25,z=point.z+Math.sin(yaw)*1.25
+    if(Route.canStep(point,x,z)){point.x=x;point.z=z;ground()}else horse.visible=false
    }
    sync()
  }
- $('lead').onclick=()=>{take();if(mounted)saddle();lead=!lead;horse.visible=true;mode=0;ground();sync()}
- $('mode').onclick=()=>{take();mode=(mode+1)%3;if(mode===2){point=camera.position.clone();auto=mounted=lead=false}else ground();sync()}
- $('low').onclick=()=>{take();if(mounted)saddle();mode=0;ground();crouch=!crouch;sync()}
+ $('ride').onclick=saddle
+ function follow(ride){
+  take()
+  if(guide.running&&(!ride||auto)){guide.stop();auto=false}
+  else if(guide.start(point)){
+    auto=ride;mode=0;lead=crouch=false;held=0
+    if(ride)mounted=horse.visible=true
+    pause=false
+  }else{panel('atlas');return}
+  sync()
+ }
+ $('wander').onclick=()=>follow(true)
+ $('walkToBridge').onclick=()=>follow(false)
+ $('observe').onclick=$('settingsObs').onclick=()=>observe(false,'settings')
+ function fromBridge(moon){
+  const [u,v]=local(camera.position.x,camera.position.z)
+  if(Math.abs(u)>9.45||Math.abs(v)>110||camera.position.y>139){
+   take();mounted=false;camera.position.set(0,133.55+S.eye,0)
+  }
+  observe(moon,'peak')
+ }
+ $('peaks').onclick=()=>fromBridge(false)
+ $('nightPeak').onclick=()=>fromBridge(true)
+ $('winter').onclick=()=>observe(true)
+ $('lead').onclick=()=>{take();guide.stop();auto=false;if(mounted)saddle();lead=!lead;horse.visible=true;mode=0;ground();sync()}
+ $('mode').onclick=()=>{take();guide.stop();auto=false;mode=(mode+1)%3;if(mode===2){point=camera.position.clone();auto=mounted=lead=false}else ground();sync()}
+ $('low').onclick=()=>{take();guide.stop();auto=false;if(mounted)saddle();mode=0;ground();crouch=!crouch;sync()}
  const stops=[
- ['天津桥',A(0,-64,133.55),A(0,24,134.5)],
+ ['天津桥',new V(0,133.55,0),new V(44070,1489,20940)],
  ['堤西柳径',along(243),A(225,L(225)+3,128.6)],
  ['桃花岸',A(228,18.4),A(224,15,131.45)],
  ['鸳鸯汀',A(232,Pond.lip(232)-.92),A(232,Pond.lip(232)+3.9,127.6)],
@@ -165,7 +244,7 @@
  }
  $('tour').onclick=()=>{
   if(tour>=0)return take()
-  panel();preset(S.era);mounted=auto=lead=crouch=pause=false;tour=0;mode=0;sync()
+  guide.stop();panel();preset(S.era);mounted=auto=lead=crouch=pause=false;tour=0;mode=0;sync()
  }
  function film(dt){
   tour+=dt
@@ -188,7 +267,7 @@
   if(horse.visible){
    let x=i===2?mix(a[0],b[0],q):214.5-3*q
    horse.position.copy(along(x));horse.lookAt(along(x+1));S.velocity=i===2?1.1:.45
-   if(i===2){pos.copy(horse.position);pos.y+=2.39;focus=along(x-15,130.15)}
+   if(i===2){pos.copy(horse.position);pos.y+=2.59;focus=along(x-15,130.15)}
    else {focus=horse.position.clone().add(new V(-.5,.32,0));pos.copy(focus).add(new V(.06,.13,2.28))}
   }
   camera.position.copy(pos);camera.lookAt(focus);camera.fov=(target==='ducks'&&camera.aspect<1?62:zoom)-2*q
@@ -204,7 +283,7 @@
  canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
  canvas.onpointermove=e=>{
   let prev=pointers.get(e.pointerId);if(!prev)return
-  dragged=true;take()
+  dragged=true;take();guide.freeLook()
   let z=pointers.size===2?gap():0
   pointers.set(e.pointerId,e)
   if(z)fov=clamp(fov*z/Math.max(1,gap()),17,90)
@@ -227,14 +306,14 @@
  }
  Array.from($('lift').children).forEach((b,i)=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);lift=i?-1:1};b.onlostpointercapture=()=>lift=0})
  window.onkeydown=e=>{
-  if(!entered||e.repeat)return
+  if(!entered||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
   let k=e.key.toLowerCase()
   if(k==='escape'){panel();hide(false);take();return}
   if(k==='h'){hide(!$('hud').hidden);return}
   if(k==='p'){light.draw(lake,true);let a=document.createElement('a');a.download='魏王堤.png';a.href=canvas.toDataURL();a.click();return}
   let action={r:'ride',v:'mode',f:'wander',c:'low',' ':'pause'}[k]
   if(action){e.preventDefault();$(action).click();return}
-  if('wasdeq'.includes(k)){take();auto=false}
+  if('wasdeq'.includes(k)){take();guide.stop();auto=false}
   keys[k]=1
  }
  window.onkeyup=e=>keys[e.key.toLowerCase()]=0
@@ -245,17 +324,22 @@
   yaw+=turn[0]*dt*1.6;pitch=clamp(pitch+turn[1]*dt*1.2,-1.52,1.52)
   let speed=(mode===2?15:mounted?2.1:1.72)*(keys.shift?mode===2?7:2.2:1)
   S.velocity=0;S.graze=false
-  if(side||ahead)auto=false
-  if(auto&&!pause){
-   let [x]=Pond.uv(point);held+=dt
-   if(held>27)held=0
-   S.graze=held>23
-   if(!S.graze){
-    if(x<121)dir=1;if(x>924)dir=-1
-    x+=dir*dt*1.06;point=along(x);S.velocity=1.06
+  if(side||ahead){guide.stop();auto=false}
+  if(turn[0]||turn[1])guide.freeLook()
+  if(guide.running){
+   held+=dt
+   S.graze=auto&&held%27>23
+   if(!pause&&!S.graze){
+    S.velocity=keys.shift?10:auto?1.06:3.1
+    let target=guide.advance(point,S.velocity*dt)
+    if(target!=null){
+     yaw+=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))*Math.min(1,dt*6)
+     pitch+=(-.084-pitch)*Math.min(1,dt*5)
+    }
+    if(!guide.running)auto=false
    }
-   horse.position.copy(point);horse.lookAt(along(x-dir))
-  }else if(!auto){
+   if(mounted){horse.position.copy(point);horse.rotation.set(0,-guide.heading,0)}
+  }else{
    let next=point.clone()
    next.x+=(side*Math.cos(yaw)+ahead*Math.sin(yaw))*speed*dt
    next.z+=(side*Math.sin(yaw)-ahead*Math.cos(yaw))*speed*dt
@@ -263,12 +347,14 @@
     next.y+=((keys.e||0)-(keys.q||0)+lift+ahead*Math.sin(pitch))*speed*dt
     next.y=clamp(next.y,Math.max(127.64,floor(next)+.14),4500);point=next
    }else{
-    let [u,d]=Pond.uv(next)
-    if(floor(next)>127.48&&!(Math.abs(d+Pond.bank(u))<110&&Math.abs(u)>9.45&&Math.abs(u)<10.4)){
+    if(Route.canStep(point,next.x,next.z)){
      point=next;ground()
      if(mounted||lead)S.velocity=Math.hypot(side,ahead)*speed
     }
-    if(mounted){horse.position.copy(point);if(S.velocity)horse.rotation.y=-yaw}
+    if(mounted){
+     horse.position.copy(point)
+     if(S.velocity)horse.rotation.set(0,-yaw,0)
+    }
     if(lead){
      let to=point.clone().add(new V(-Math.cos(yaw)-1.6*Math.sin(yaw),0,-Math.sin(yaw)+1.6*Math.cos(yaw)))
      horse.position.lerp(to,Math.min(1,dt*6));horse.position.y=floor(horse.position);horse.rotation.y=-yaw
@@ -276,8 +362,13 @@
    }
   }
   if(mounted)horse.visible=true
+  if(entered&&tour<0&&count%8===0){
+   const [u,v]=local(point.x,point.z)
+   $('home').textContent=Math.abs(u)<10&&Math.abs(v)<111?'‹　天津桥':'‹　魏王堤'
+  }
   camera.position.copy(point);camera.rotation.set(pitch,-yaw,0,'YXZ');camera.fov=fov
-  if(mode!==2)camera.position.y+=mounted?2.396+.025*Math.sin(S.clock*7)*Math.min(1,S.velocity):crouch?.54:1.66
+  if(mode!==2)camera.position.y+=mounted?2.59+.025*Math.sin(S.clock*7)*Math.min(1,S.velocity):crouch?.54:S.eye
+  if(mounted)camera.position.addScaledVector(new V(Math.sin(horse.rotation.y),0,Math.cos(horse.rotation.y)),.13)
   if(mode===1){
    camera.position.addScaledVector(camera.getWorldDirection(new V()),-4.1);camera.position.y+=.74
    camera.position.y=Math.max(camera.position.y,floor(camera.position)+.33)
@@ -285,6 +376,9 @@
  }
  function animate(t){
   let dt=last?Math.min(.13,(t-last)*.001):0;last=t
+  if(observing){
+   obs.tick(t);$('wait').hidden=true;raf=requestAnimationFrame(animate);return
+  }
   let sim=pause?0:dt
   S.clock+=sim
   if(tour>=0)film(sim)
@@ -293,13 +387,12 @@
    if(play){S.season=Math.min(1,S.season+play*sim);if(S.season>=1)play=0}
    explore(dt)
   }
-  camera.far=camera.position.y>370?86000:1800
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  lod(camera.position.x,camera.position.z)
-  garden.update(camera,quality);light.update(S);actors.update(S,sim,camera)
+  updateTerrain(camera.position.x,camera.position.z)
+  light.update(S,obs.settings);actors.update(S,sim,camera)
   actors.self.g.visible=mode===1&&tour<0
   if(actors.self.g.visible){
-    actors.self.g.position.copy(point);actors.self.g.rotation.y=-yaw
+    actors.self.g.position.copy(point);actors.self.g.rotation.y=mounted?horse.rotation.y:-yaw
     if(mounted)actors.self.g.position.y+=.97
     actors.self.feet.forEach((f,j)=>f.position.z=(j?1:-1)*.15*Math.sin(S.clock*6)*(keys.w||keys.s||0))
   }
@@ -320,7 +413,15 @@
  window.addEventListener('pagehide',e=>{
   suspend();if(e.persisted)return
   audio.stop();scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();m.dispose?.()})
-  light.target.dispose();light.key.shadow.dispose();garden.depth.dispose();R.dispose()
+  obs.sun.dispose?.();light?.target.dispose();light?.key.shadow.dispose();garden?.depth.dispose();R?.dispose()
  })
- cover();raf=requestAnimationFrame(animate)
+ const bindings=[[canvas,['onpointerdown','onpointermove','onpointerup','onpointercancel','onlostpointercapture','onclick','onwheel']],
+  [window,['onkeydown','onkeyup','onblur','onresize']]].map(([el,list])=>[el,Object.fromEntries(list.map(key=>[key,el[key]]))])
+ window.worldState=()=>({scene:scene.uuid,city:city.uuid,terrain:landRoot.uuid,camera:camera.uuid,
+  uv:local(camera.position.x,camera.position.z),y:camera.position.y,night,observing,mounted,walking:guide.running,
+  willows:garden?.trees.filter(t=>!t.peach).length})
+ if(R){cover();changeLight(false)}
+ else{root.getElementById('return').hidden=root.getElementById('light').hidden=true}
+ if(!R||location.hash!=='#spring')observe(true,null,true)
+ raf=requestAnimationFrame(animate)
 })().catch(e=>{document.getElementById('wait').textContent='加载失败 · '+e.message;console.error(e)})

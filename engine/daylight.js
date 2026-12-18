@@ -13,11 +13,12 @@ function solar(season,minutes){
 }
 function daylight(scene,renderer,camera){
  const V=T.Vector3,C=T.Color
- const U={sunDir:{value:new V()},haze:{value:new C()},zenith:{value:new C()},
+ const U={snow:{value:0},lineH:{value:940},bend:{value:0},lamps:{value:1},sunDir:{value:new V()},haze:{value:new C()},zenith:{value:new C()},
   spring:{value:0},tick:{value:0},gold:{value:0},daylightK:{value:1},wind:{value:new T.Vector2(1,0)},
   vp:{value:new T.Matrix4()},mirrorTex:{value:null},mistK:{value:0},rings:{value:Array.from({length:10},()=>new T.Vector4(0,0,10,0))}}
  const common=noiseGLSL+`
  uniform vec3 sunDir,haze,zenith;
+ uniform float snow,lineH,lamps;
  uniform float spring,tick,gold,daylightK,mistK;
  uniform vec2 wind;
  vec3 sunColor(){return mix(vec3(1.,.91,.72),vec3(1.,.34,.08),gold);}
@@ -55,11 +56,11 @@ function daylight(scene,renderer,camera){
   m.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,U)
    let vars='varying vec3 coord; varying vec2 code;\n'
-   sh.vertexShader=vars+(city?'attribute vec2 tone;\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n coord=position;code='+(city?'tone;':'uv;'))
+   sh.vertexShader='uniform float bend;\n'+vars+(city?'attribute vec2 tone;\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n coord=position;vec2 off=position.xz-cameraPosition.xz;transformed.y-=dot(off,off)*bend;code='+(city?'tone;':'uv;'))
    sh.fragmentShader=vars+common+sh.fragmentShader.replace('#include <color_fragment>',city?`
     float i=code.x;
     vec3 tint=i<.5?vec3(.32,.30,.26):i<1.5?vec3(.65,.51,.34):i<2.5?vec3(.087,.09,.097):i<3.5?vec3(.23,.067,.03):i<4.5?vec3(.25,.125,.045):vec3(.102,.078,.047);
-    if(abs(i-4.)<.1)totalEmissiveRadiance+=vec3(3.,.97,.22)*code.y*(1.-smoothstep(.08,.5,daylightK+hash(floor(coord.xz))*.2));
+    if(abs(i-4.)<.1)totalEmissiveRadiance+=vec3(3.,.97,.22)*lamps*code.y*(1.-smoothstep(.08,.5,daylightK+hash(floor(coord.xz))*.2));
     diffuseColor.rgb=tint*code.y*(.8+.34*noise(coord.xz*4.+coord.y));
    `:`
     vec2 p=coord.xz;float n=clouds(p*.65);float grit=mix(noise(p*66.)+.6*noise(p*22.)+.22*noise(p*181.),.91,smoothstep(2.,17.,distance(cameraPosition,coord)));
@@ -74,6 +75,13 @@ function daylight(scene,renderer,camera){
     col*=1.-.36*(1.-smoothstep(.005,.023,printK))*step(hoof.x,.041)*road*(1.-smoothstep(2.,11.,distance(cameraPosition,coord)));
     col=mix(col,vec3(.86,.88,.87),1.-smoothstep(.45,.62,spring*2.+n+road*.32));
     col*=.45+.55*smoothstep(127.5,128.2,coord.y);
+    if(coord.y>275.){
+     float ridge=clouds(p*.0027)+.25*noise(p*.048);
+     float white=smoothstep(lineH-80.,lineH+115.,coord.y+170.*(ridge-.63))*smoothstep(0.,32.,snow);
+     vec3 rock=mix(vec3(.041,.062,.071),vec3(.22,.24,.254),ridge*.72);
+     col=mix(rock,vec3(.95,.97,1.),white);
+     totalEmissiveRadiance+=vec3(.24,.26,.32)*white*daylightK;
+    }
     diffuseColor.rgb=col;`)
   }
   m.customProgramCacheKey=()=>city?'architecture':'bank'
@@ -82,11 +90,17 @@ function daylight(scene,renderer,camera){
  const target=new T.WebGLRenderTarget(896,512,{type:T.HalfFloatType}),mirror=camera.clone()
  U.mirrorTex.value=target.texture
  const water=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,vertexShader:`
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
   varying vec3 point; varying vec4 tex; varying float waterDepth,pondMask; uniform mat4 vp;
-  void main(){point=position;waterDepth=uv.x;pondMask=uv.y;tex=vp*vec4(point,1.);gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}`,
+  void main(){point=position;waterDepth=uv.x;pondMask=uv.y;tex=vp*vec4(point,1.);gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+  #include <logdepthbuf_vertex>
+  }`,
  fragmentShader:common+`varying vec3 point; varying vec4 tex; varying float waterDepth,pondMask; uniform sampler2D mirrorTex;
  uniform vec4 rings[10];
+ #include <logdepthbuf_pars_fragment>
  void main(){
+  #include <logdepthbuf_fragment>
   vec2 p=point.xz;
   float river=1.-pondMask;
   vec3 v=normalize(cameraPosition-point);
@@ -121,7 +135,9 @@ function daylight(scene,renderer,camera){
   #include <colorspace_fragment>
  }`})
  const city=surface(true),land=surface(false)
- function update(state){
+ function update(state,s){
+  U.snow.value=s.snow;U.lineH.value=s.snowline;U.bend.value=s.curve?.87/12742000:0;U.lamps.value=s.lamps/100
+  renderer.toneMappingExposure=.94*(.5+.6*s.adapt/100)
   let {season,minutes,clock,wind,angle,weather}=state
   let {sun,alt}=solar(season,minutes),k=Pond.smooth(-7,8,alt),g=1-Pond.smooth(0,16,alt),fog=weather
   U.tick.value=clock;U.spring.value=season;U.sunDir.value.copy(sun);U.gold.value=g;U.daylightK.value=.065+.935*k;U.mistK.value=fog
@@ -129,7 +145,7 @@ function daylight(scene,renderer,camera){
   let cold=1-season
   U.haze.value.set(0x73678c).lerp(new C(0xffbb8a),Pond.smooth(-8,-1,alt)).lerp(new C(0xf9efe1),1-g).lerp(new C(0xbfcdd6),fog*.65+cold*.13)
   U.zenith.value.set(0x243957).lerp(new C(0x69a8dc),k).lerp(new C(0xc0cbd6),.44*cold+fog*.56)
-  scene.fog.color.copy(U.haze.value);scene.fog.density=.00142+cold*.00084+fog*.005
+  scene.fog.color.copy(U.haze.value);scene.fog.density=(.000009*205/s.vis)*(1+(s.humidity-32)*.006)*(1+s.fog*.012)+fog**3*.00005
   key.color.set(0xff8040).lerp(new C(0xffedcf),1-g)
   key.intensity=(1-fog*.93)*Pond.smooth(-2,6,alt)*3.5
   hemi.intensity=(.39+1.23*k)*(1-.19*fog)
@@ -148,5 +164,5 @@ function daylight(scene,renderer,camera){
   }
   renderer.render(scene,camera)
  }
- return {U,city,land,water,update,draw,target,key}
+ return {U,city,land,water,update,draw,target,key,sky,hemi}
 }

@@ -48,7 +48,7 @@ function terrain(scene,material,profile){
   px=X;pz=Z
   for(let t of tiles){
    let {x,z}=t,d=Math.hypot(x+1500-X,z+1500-Z)
-   let step=profile?.step?.(d,x,z) || (Math.abs(x+1500)<1600&&Math.abs(z+1500)<1600?15:
+   let step=(Math.abs(x+1500)<1600&&Math.abs(z+1500)<1600?15:
     d<4700||(x>=39000&&x<60000&&z>=12000&&z<24000)?30:
     d<11000||x>=27000&&x<63000&&z>=9000&&z<=27000?60:
     d<20500?120:300)

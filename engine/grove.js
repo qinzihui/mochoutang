@@ -169,6 +169,10 @@ function grove(scene,light){
  function add(u,offset,peach,h){
   if(Math.abs(u-224)<1||Math.abs(u-213)<1){peach=true;h=5.2}
   const o=Pond.at(u,offset),t={u,o,peach,h,seed:Math.floor(R()*1e8)}
+  // Keep a low canopy on the two lines of sight from the original bridge viewpoint.
+  const v=offset+Pond.bank(u)
+  if(u<153&&[.621,.45].some(slope=>Math.abs(v-61-slope*(u-8.2))<7+u*.07))
+   t.h=Math.min(h,Math.max(1.4,134.7+.017*u-o.y))
   trees.push(t);if(peach)peaches.push(t)
  }
  for(let u=116;u<931;u+=8+R()*8){
@@ -178,6 +182,38 @@ function grove(scene,light){
  }
  for(let u=124;u<930;u+=14+R()*17)add(u,Pond.far(u)+12+R()*4,false,9+R()*6)
  for(let u=117;u<936;u+=7+R()*8)add(u,Pond.far(u)+4+R()*7,true,5.4+R()*4)
+ // A staggered second line on the water side, with gaps for the bridge sightlines.
+ for(let u=31;u<930;u+=9+R()*5){
+  if(Math.abs(u-228)<6||Math.abs(u-179)<4)continue
+  const d=Pond.path(u)-(u<110?3.15:5.1)-R()*.55
+  if(Pond.height(u,d)>127.64)add(u,d,false,6.4+R()*4.8)
+ }
+ for(let u=26;u<112;u+=6+R()*4)add(u,Pond.path(u)+3.9+R(),false,7.3+R()*3.4)
+ for(let u=121;u<934;u+=11+R()*6)add(u,Pond.lip(u)-1.7-R()*.8,false,5.9+R()*3.4)
+ // Group remote crowns in 80-metre sections so the whole avenue remains visible from the bridge.
+ function skyline(t){
+  seed=t.seed
+  const {o,h,peach}=t
+  let top=o.clone().add(vec(.04*h,.4*h,0))
+  wood(o.clone().add(vec(0,-.35,0)),top,h*.031,h*.018,4)
+  for(let i=0;i<7;i++){
+    const a=2.4*i+R(),r=h*(.16+.17*R())
+    const tip=top.clone().add(polar(a,r,h*(.15+.36*R())))
+    wood(top,tip,.095,.026,3)
+    for(let j=0;j<4;j++){
+     const v=tip.clone().add(polar(a+j*1.6,r*.38,(R()-.28)*h*.17))
+     wood(tip,v,.033,.009,3)
+     if(peach)blade(v,polar(a,1.2,.4),polar(a+1.57,.71,.4),3,R(),0)
+     blade(v,polar(a,.53,-h*(peach?.16:.27+.28*R())),polar(a+1.57,peach?.66:.38,.2),2,R(),.12)
+    }
+  }
+ }
+ const bands=new Map()
+ for(const tree of trees){
+  const id=Math.floor(tree.u/80)*2+(Pond.uv(tree.o)[1]>60?1:0)
+  if(!bands.has(id))bands.set(id,[])
+  bands.get(id).push(tree)
+ }
  function verge(u){
   for(let i=0;i<2450;i++){
    let x=u+R()*16,sg=R()<.5?-1:1,l=1.12+R()*6.2,offset=Pond.path(x)+sg*l
@@ -204,12 +240,19 @@ function grove(scene,light){
   last=key
   let live=new Set()
   const ensure=(id,f)=>{live.add(id);if(!slots.has(id)){begin();f();slots.set(id,commit())}}
-  for(let t of trees){
-   let dist=t.o.distanceTo(pos)
-   if(dist>[130,180,250,370][quality])continue
-   let near=dist<[11,15,19,31][quality]
-   ensure(t.seed+'_'+near,()=>tree(t,near))
+  for(const [id,list] of bands){
+   const dist=list[Math.floor(list.length/2)].o.distanceTo(pos)
+   if(dist>2500)continue
+   if(dist>[130,180,250,370][quality]){
+    ensure('sky'+id,()=>list.forEach(skyline))
+    continue
+   }
+   for(const t of list){
+    let near=t.o.distanceTo(pos)<[11,15,19,31][quality]
+    ensure(t.seed+'_'+near,()=>tree(t,near))
+   }
   }
+  if(Math.abs(pos.y-130)<100&&Math.abs(Pond.uv(pos)[1]-Pond.path(x))<100)
   for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[26,38,58,76][quality])ensure('g'+u,()=>{seed=u;verge(u)})
   for(let [id,m] of slots)if(!live.has(id)){scene.remove(m);m.geometry.dispose();slots.delete(id)}
  }
