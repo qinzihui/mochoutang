@@ -74,7 +74,7 @@ async function verify(){
   assert(trail.min>127.48&&trail.maxStep<.35)
   await click('#map');await click('#stops button:nth-child(2)')
   await click('#more')
-  for(let i=0;i<4;i++)await p.selectOption('#quality',{index:i})
+  for(let i=0;i<3;i++)await p.selectOption('#quality',{index:i})
   const seconds=Number(process.env.SECONDS_TEST||30)
   await p.selectOption('#seconds',String(seconds))
   const start=Date.now()

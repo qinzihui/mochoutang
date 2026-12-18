@@ -17,52 +17,67 @@ function grove(scene,light){
  float kind=info.x,phase=info.y;
  float g=smoothstep(.04+.37*phase,.48+.19*phase,spring);
  float flower=smoothstep(.035+.41*phase,.39+.18*phase,spring)*(1.-smoothstep(.68+.17*phase,.87+.13*phase,spring));
- float scale=kind<1.5?1.:kind<2.5?.018+.982*g:kind<3.5?.075+.925*flower:kind<4.5?.52+.58*g:1.;
+ float scale=kind<1.5?1.:kind<2.5?.008+.992*g:kind<3.5?.075+.925*flower:kind<4.5?.52+.58*g:kind>5.5?smoothstep(.4,.66,spring)*(1.-smoothstep(.79,1.,spring)):1.;
  vec3 transformed=position+delta*scale;
  float gust=dot(position.xz,vec2(.46,.29))+.42*position.y;
  transformed.xz+=wind*info.z*(.42*sin(tick*1.4+gust)+.29*sin(.72*tick+gust*.62)+.17*sin(tick*2.4+gust*1.6));
  vAttr=vec4(kind,phase,info.w,g);vCoord=transformed;
  `
- const mat=new T.MeshLambertMaterial({side:T.DoubleSide})
+ const mat=new T.MeshStandardMaterial({side:T.DoubleSide})
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  for(let m of [mat,depth])m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,light.U)
   sh.vertexShader=vertex+sh.vertexShader.replace('#include <begin_vertex>',deform)
   if(m===depth)return
   sh.fragmentShader=noiseGLSL+`
+   uniform sampler2D barkBase,barkData;
    varying vec4 vAttr; varying vec3 vCoord; uniform float spring,daylightK;uniform vec3 sunDir;
    `+sh.fragmentShader.replace('#include <color_fragment>',`
    float i=vAttr.x,r=vAttr.y,g=vAttr.w;
    vec3 col;
+   vec3 grad=abs(cross(dFdx(vCoord),dFdy(vCoord)));
+   vec2 st=vec2(grad.x>grad.z?vCoord.z:vCoord.x,vCoord.y)*vec2(.67,.44);
+   Relief detail=Relief(vec3(1.),vec2(0.),.86,1.);
    if(i<.5){
-    vec2 bark=vec2(vCoord.x+vCoord.z*.59,vCoord.y*.32);
-    float f=noise(bark*32.+noise(bark*9.)*3.)+.55*noise(bark*112.);
-    col=mix(vec3(.042,.032,.025),vec3(.176,.133,.095),f*.63+noise(vCoord.xy*91.)*.19);
+    detail=sampleRelief(barkBase,barkData,st,vec2(0.),0.);
+    float moss=smoothstep(.55,.8,clouds(st*4.))*(1.-smoothstep(128.,131.,vCoord.y));
+    col=mix(detail.color*1.1,vec3(.069,.108,.019),moss*.65);
    }else if(i<1.5)col=mix(vec3(.19,.107,.044),vec3(.31,.36,.061),spring);
    else if(i<2.5)col=mix(vec3(.62,.68,.145),mix(vec3(.027,.123,.016),vec3(.205,.335,.048),r),g);
    else if(i<3.5)col=mix(vec3(1.,.16,.25),vec3(1.,.78,.75),r);
-   else if(i<4.5)col=mix(vec3(.56,.357,.125),mix(vec3(.053,.131,.021),vec3(.26,.34,.066),r),g);
+   else if(i<4.5)col=mix(vec3(.56,.357,.125),mix(vec3(.055,.147,.027),vec3(.32,.42,.089),r),g);
+   else if(i>5.5)col=mix(vec3(.62,.21,.12),vec3(.98,.65,.57),r);
    else col=vec3(.21,.157,.105);
    col*=vAttr.z;
    diffuseColor.rgb=col;
    if(i>1.5&&i<4.5){
      float back=pow(max(0.,dot(sunDir,normalize(vCoord-cameraPosition))),4.);
-     totalEmissiveRadiance+=col*(.075+.54*back)*daylightK;
+     totalEmissiveRadiance+=col*(.135+.7*back)*daylightK;
    }`)
+  finishSurface(sh)
  }
- let p,d,a,idx
- function begin(){p=[];d=[];a=[];idx=[]}
+ // Reuse staging capacity when the camera crosses a streaming boundary.
+ function staging(Type,capacity){
+  let buffer=new Type(capacity)
+  return {length:0,push(...v){
+   if(this.length+v.length>buffer.length){const next=new Type(buffer.length*2);next.set(buffer);buffer=next}
+   for(let i=0;i<v.length;i++)buffer[this.length++]=v[i]
+  },view(){return buffer.subarray(0,this.length)}}
+ }
+ const p=staging(Float32Array,240000),d=staging(Float32Array,240000),a=staging(Float32Array,320000),idx=staging(Uint32Array,270000)
+ function begin(){p.length=d.length=a.length=idx.length=0}
  function vert(pos,delta,type,r,flex,shade){
    let k=p.length/3;p.push(pos.x,pos.y,pos.z);d.push(delta.x,delta.y,delta.z);a.push(type,r,flex,shade);return k
  }
  function commit(){
    let g=new T.BufferGeometry()
-   for(let [name,arr,n] of [['position',p,3],['delta',d,3],['info',a,4]])g.setAttribute(name,new T.Float32BufferAttribute(arr,n))
+   for(let [name,arr,n] of [['position',p,3],['delta',d,3],['info',a,4]])g.setAttribute(name,new T.Float32BufferAttribute(arr.view(),n))
    // Compute normals on mature leaves.
    const pos=g.attributes.position.array
-   for(let i=0;i<pos.length;i++)pos[i]+=d[i]
-   g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();g.boundingSphere.radius+=1
-   pos.set(p)
+   const delta=d.view()
+   for(let i=0;i<pos.length;i++)pos[i]+=delta[i]
+   g.setIndex(new T.BufferAttribute(pos.length>=196605?new Uint32Array(idx.view()):new Uint16Array(idx.view()),1));g.computeVertexNormals();g.computeBoundingSphere();g.boundingSphere.radius+=1
+   pos.set(p.view())
    const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=depth;scene.add(m)
    return m
  }
@@ -78,7 +93,18 @@ function grove(scene,light){
    }
  }
  function blade(O,tip,side,type,r,flex,shade=1){
-   if(type===2&&tip.length()<.31){
+   if(type===4&&tip.y>.13){
+    const k=vert(O,zero,type,r,0,.52)
+    for(let f of [.34,.69]){
+     const v=tip.clone().multiplyScalar(f)
+     v.y+=tip.length()*.14*Math.sin(f*Math.PI)
+     for(let sign of [-1,1])vert(O,v.clone().addScaledVector(side,sign*(1.13-f*.73)),type,r,flex*f,shade*(.64+.48*f))
+    }
+    vert(O,tip,type,r,flex,shade*1.13)
+    idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4,k+3,k+5,k+4)
+    return
+   }
+   if(type===2&&tip.length()<.216){
     let k=vert(O,zero,type,r,flex,shade*.64)
     for(let j=1;j<=3;j++){
       let f=j*.25,v=tip.clone().multiplyScalar(f)
@@ -113,25 +139,45 @@ function grove(scene,light){
     idx.push(k,k+6,k+7)
    }
  }
+ // Parallel transport along a bent spine keeps uneven, fluted growth rings continuous.
+ function limb(points,radii,edges,steps){
+   const curve=new T.CatmullRomCurve3(points),axis=vec(1,0,0)
+   const phi=points[0].x*7+points[0].z
+   for(let j=0;j<=steps;j++){
+    const t=j/steps,at=curve.getPoint(t),tangent=curve.getTangent(t)
+    if(Math.abs(tangent.dot(axis))>.999)axis.set(0,0,1)
+    axis.addScaledVector(tangent,-axis.dot(tangent)).normalize()
+    const y=tangent.clone().cross(axis),k=t*(radii.length-1),l=Math.min(radii.length-2,Math.floor(k))
+    const radius=mix(radii[l],radii[l+1],k-l)
+    for(let f=0;f<edges;f++){
+     let q=f*2*Math.PI/edges
+     let r=radius*(1+.12*Math.cos(q*3+phi+t*2)+.067*Math.cos(q*7-phi+t*5))
+     let P=at.clone().addScaledVector(axis,Math.cos(q)*r).addScaledVector(y,Math.sin(q)*r)
+     let u=vert(P,zero,0,.5,0,.9+.1*t),v=u+(f===edges-1?1-edges:1)
+     if(j)idx.push(u-edges,v-edges,u,u,v-edges,v)
+    }
+   }
+ }
  function tree(t,detail){
    seed=t.seed
    const {o,h,peach}=t
    let root=o.clone();root.y-=.34
    const turn=R()*6.28,lean=.04+R()*.073
-   let crown=root.clone()
+   let crown=root.clone(),spine=[root]
    for(let i=0;i<5;i++){
     let next=crown.clone().add(polar(turn+Math.sin(i*1.6),h*lean*.25,h*.065))
-    wood(crown,next,h*(.034-i*.003),h*(.031-i*.003),detail?16:7);crown=next
-    if(detail)wood(root.clone().add(polar(i*1.26,.69,.13)),root.clone().add(polar(turn,.09,.78)),.054,.12,6)
+    spine.push(next);crown=next
+    if(detail)limb([root.clone().add(polar(i*1.26,.9,.24)),root.clone().add(polar(i*1.26+.16,.47,.38)),spine[1]], [.015,.115,.17],7,6)
    }
+   limb(spine,[.058,.035,.028,.024,.022,.023].map(x=>x*h),detail?22:9,detail?18:7)
    for(let i=0;i<6;i++){
     let dir=turn+2.4*i+R()*.7,scale=.7+.47*R()
     let mid=crown.clone().add(polar(dir,h*.14*scale,h*(.09+R()*.15)))
     let joint=mid.clone().add(polar(dir+.5-R(),h*.08,h*(.11+R()*.1)))
-    wood(crown,mid,h*.018,h*.013,7);wood(mid,joint,h*.013,h*.009,6)
-    for(let j=0;j<(detail?5:3);j++){
+    limb([spine[i%3+3],mid,joint],[h*.017,h*.012,h*.007],detail?10:5,detail?9:4)
+    for(let j=0;j<(detail?4:3);j++){
      let ang=dir+(R()-.5)*2.95,arm=joint.clone().add(polar(ang,h*(.065+R()*.135),h*(R()*.28-.055)))
-     wood(joint,arm,.062,.03,5)
+     limb([joint,joint.clone().lerp(arm,.48).add(polar(ang+.8,h*.023,h*.042)),arm],[.074,.048,.026],5,detail?5:3)
      for(let k=0;k<(detail?5:3);k++){
       let rot=ang+R()*3-1.5,tip=arm.clone().add(polar(rot,h*(.04+.13*R()),h*(R()*.19-.045)))
       wood(arm,tip,.03,.007,3,0,0,.062)
@@ -155,7 +201,7 @@ function grove(scene,light){
         if(detail&&Math.abs(t.u-203.7)<.4&&O.y>129.8&&O.y<130.75&&(!subjects.bud||subjects.bud.z<O.z))subjects.bud=O.clone()
         wood(prev,O,.013-.009*q,.012-.009*q,3,1,.062+(q-1/count)**2*.27,flex)
         for(let j=0;j<4;j++){
-         let r=R(),rot2=rot+j*2.4+b*1.1,size=(detail?.194:.42)*(.55+R()*.8)
+         let r=R(),rot2=rot+j*2.4+b*1.1,size=(detail?.161:.345)*(.55+R()*.8)
          let B=prev.clone().lerp(O,R())
          blade(B,polar(rot2,size*(.35+.64*r),-size*(.51+.6*R())),polar(rot2+1.57,size*.105,.012),2,(t.u>199&&t.u<208?r*.44:r),flex,.75+.23*q)
         }
@@ -173,6 +219,7 @@ function grove(scene,light){
   const v=offset+Pond.bank(u)
   if(u<153&&[.621,.45].some(slope=>Math.abs(v-61-slope*(u-8.2))<7+u*.07))
    t.h=Math.min(h,Math.max(1.4,134.7+.017*u-o.y))
+  if(u<34&&v>116)return
   trees.push(t);if(peach)peaches.push(t)
  }
  for(let u=116;u<931;u+=8+R()*8){
@@ -203,8 +250,11 @@ function grove(scene,light){
     for(let j=0;j<4;j++){
      const v=tip.clone().add(polar(a+j*1.6,r*.38,(R()-.28)*h*.17))
      wood(tip,v,.033,.009,3)
-     if(peach)blade(v,polar(a,1.2,.4),polar(a+1.57,.71,.4),3,R(),0)
-     blade(v,polar(a,.53,-h*(peach?.16:.27+.28*R())),polar(a+1.57,peach?.66:.38,.2),2,R(),.12)
+     if(peach)blade(v,polar(a,.62,.24),polar(a+1.57,.33,.19),3,R(),0)
+     for(let k=0;k<3;k++){
+      const b=a+k*2.4
+      blade(v,polar(b,.39,-h*(peach?.11:.19+.27*R())),polar(b+1.57,peach?.26:.13,.09),2,R(),.12)
+     }
     }
   }
  }
@@ -214,46 +264,54 @@ function grove(scene,light){
   if(!bands.has(id))bands.set(id,[])
   bands.get(id).push(tree)
  }
- function verge(u){
-  for(let i=0;i<2450;i++){
+ function verge(u,quality){
+  const count=[790,1350,2100][quality]
+  for(let i=0;i<count;i++){
    let x=u+R()*16,sg=R()<.5?-1:1,l=1.12+R()*6.2,offset=Pond.path(x)+sg*l
    let O=Pond.at(x,offset);if(O.y<127.22)continue
    O.y-=.05
    let h=(.14+R()**2*.37)*Math.min(1,l-.7)*(O.y<127.9?1.85:1)
    for(let j=0;j<6;j++){
     let an=j*2.4+R(),r=R()
-    blade(O.clone().add(polar(an,r*.085,0)),polar(an,h*r*.84,h*(1.-r*.57)),polar(an+1.57,.004+R()*.009,.003),4,r,.011,.74+R()*.35)
+    blade(O.clone().add(polar(an,r*.085,0)),polar(an,h*r*.84,h*(1.-r*.57)),polar(an+1.57,.003+R()*.006,.003),4,r,.011,.74+R()*.35)
    }
   }
-  for(let j=0;j<255;j++){
-    let x=u+R()*16,O=Pond.at(x,Pond.path(x)+R()*4-2)
-    let w=.008+.049*R()**3
-    wood(O, O.clone().add(polar(R()*6,w*.22,w*.67)),w,w*.3,5,5)
+  for(let j=0;j<120;j++){
+   const x=u+R()*16,offset=Pond.path(x)+(R()-.5)*3.8,O=Pond.at(x,offset)
+   O.y+=.012
+   let angle=R()*6.28
+   blade(O,polar(angle,.034,.003),polar(angle+1.57,.012,.004),6,R(),0,.93)
   }
  }
  // Stable high detail close to the viewer, reduced meshes for the outer band.
  let last=''
  function update(camera,quality){
   const pos=camera.position,[x]=Pond.uv(pos)
-  let key=[Math.round(x/5),Math.round(pos.z/12),Math.round(pos.y/15),quality].join()
+  const narrow=camera.fov<26,forward=camera.getWorldDirection(vec())
+  const key=[Math.round(x/5),Math.round(pos.z/12),Math.round(pos.y/15),quality,
+   narrow?Math.round(camera.fov/3):0,...(narrow?forward.toArray().map(n=>Math.round(n*22)):[])].join()
   if(last===key)return
   last=key
   let live=new Set()
   const ensure=(id,f)=>{live.add(id);if(!slots.has(id)){begin();f();slots.set(id,commit())}}
   for(const [id,list] of bands){
-   const dist=list[Math.floor(list.length/2)].o.distanceTo(pos)
-   if(dist>2500)continue
-   if(dist>[130,180,250,370][quality]){
+   const middle=list[Math.floor(list.length/2)].o
+   const dist=middle.distanceTo(pos)
+   if(dist>1800)continue
+   const projection=middle.clone().sub(pos).dot(forward)
+   const inLens=narrow&&projection>0&&dist<720&&Math.sqrt(Math.max(0,dist*dist-projection*projection))<95+dist*camera.fov*.022
+   if(!inLens&&dist>[72,106,183][quality]){
     ensure('sky'+id,()=>list.forEach(skyline))
     continue
    }
    for(const t of list){
-    let near=t.o.distanceTo(pos)<[11,15,19,31][quality]
+    const d=t.o.distanceTo(pos)
+    let near=d<[8,13,19][quality]
     ensure(t.seed+'_'+near,()=>tree(t,near))
    }
   }
   if(Math.abs(pos.y-130)<100&&Math.abs(Pond.uv(pos)[1]-Pond.path(x))<100)
-  for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[26,38,58,76][quality])ensure('g'+u,()=>{seed=u;verge(u)})
+  for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[16,28,42][quality])ensure('g'+quality+'_'+u,()=>{seed=u;verge(u,quality)})
   for(let [id,m] of slots)if(!live.has(id)){scene.remove(m);m.geometry.dispose();slots.delete(id)}
  }
  return {update,trees,peaches,depth,subjects}

@@ -95,7 +95,7 @@ function build(city,mat,profile){
   }
  }
  function roof(x,y,z,w,d,h,detail=false,t=1){
-  let l=Math.max(.1,w/2-d*.36),n=detail?8:1,k=detail?4:1
+  let l=Math.max(.1,w/2-d*.36),n=detail==='bank'?5:detail?8:1,k=detail==='bank'?2:detail?4:1
   for(let sign of [-1,1]){
    for(let side=0;side<2;side++){
     function pt(i,j){
@@ -111,7 +111,16 @@ function build(city,mat,profile){
        let U=edge.map((a,i)=>a+(a-end[i])*.073),V=edge.map((a,i)=>a+(end[i]-a)*.61)
        U[1]-=.064;V[1]-=.16
        beam(U,V,.064,.079,3,4,1.48)
-       if(!side)for(let jj=0;jj<k;jj++)beam(pt(v,jj),pt(v,jj+1),.052,.048,2,4,1.25)
+       for(let jj=0;jj<k;jj++)beam(pt(v,jj),pt(v,jj+1),.065,.049,2,5,1.28)
+       if(detail==='bank')continue
+       // Solid tile-end discs below the rolls on each roof slope.
+       let outer=U.slice();outer[side?0:2]+=sign*.14;outer[1]+=.061
+       beam(edge,outer,.084,.09,2,7,1.35)
+       let cap=outer.slice();cap[side?0:2]+=sign*.006
+       for(let f=0;f<7;f++){
+        const rim=q=>{let p=cap.slice();p[1]+=Math.cos(q)*.089;p[side?2:0]+=Math.sin(q)*.089;return p}
+        tri(rim(f*2*Math.PI/7),rim((f+1)*2*Math.PI/7),cap,2,1.44)
+       }
       }
      }
     }
@@ -126,6 +135,7 @@ function build(city,mat,profile){
   if(detail)box(x,y+h-.06,z,l*2+.36,.27,.38,2,1.28)
  }
  function hall(x,z,w,d,floors,name,detail=true,base=ground(...world(x,z))){
+  const before=city.children.length
   let h=4.45,top=base+.9+floors*(h+1.42)+d*.31
   set(name,x,z,top,base)
   box(x,base-1.5,z,w+3,2.4,d+3,0,.86)
@@ -135,6 +145,12 @@ function build(city,mat,profile){
    box(x,y,z,W-2.1,h+.15,Z-1.8,1,.84)
    box(x,y+h-.45,z,W+1.45,.55,Z+1.45,3,1.36)
    if(detail){
+    if(!i){
+     box(x,y-.83,z,W+3.32,.18,Z+3.32,0,.76)
+     box(x,y-.31,z,W+3.23,.16,Z+3.23,0,1.02)
+     for(let sign of [-1,1])for(let j=0;j<13;j++)
+      box(x+(W+3)*((j+.5)/13-.5),y-.65,z+sign*(Z+3)/2,(W+3)/13-.013,.332,.055,0,.76+.13*Math.cos(j*2.7))
+    }
     box(x,y-.17,z,W+2.28,.22,Z+2.22,0,1.05)
     box(x,y+h-.69,z,W+1.15,.22,Z+1.12,3,1.19)
     box(x,y+h-.28,z,W+3.43,.27,Z+3.19,3,1.48)
@@ -145,7 +161,21 @@ function build(city,mat,profile){
      let u=x+(j/6-.5)*W
      if(detail){
       beam([u,y,z+s*Z/2],[u,y+h,z+s*Z/2],.229,.174,3,10,1.37)
-      box(u,y,z+s*Z/2,.62,.17,.62,0,1.02)
+      let front=z+s*Z/2
+      box(u,y,front,.82,.13,.82,0,1.12)
+      for(const [dy,a,b] of [[.13,.39,.32],[.19,.32,.36],[.25,.36,.245]])
+       beam([u,y+dy,front],[u,y+dy+.064,front],a,b,0,12,1.18)
+      // Superposed bearing blocks and paired projecting arms at the column head.
+      box(u,y+h-1.24,front,.55,.24,.57,3,1.08)
+      for(let tier=0;tier<2;tier++){
+       const cy=y+h-1.02+tier*.32,cz=front+s*(.28+tier*.42),reach=.48+.21*tier
+       box(u,cy,cz,reach*2,.15,.23,3,1.46)
+       box(u,cy-.025,cz,.245,.195,1.02+tier*.44,3,.87)
+       for(let sign of [-1,1]){
+        beam([u+sign*reach*.5,cy+.04,cz],[u+sign*(reach+.12),cy+.205,cz],.117,.12,3,4,1.56)
+        box(u+sign*reach,cy+.16,cz,.325,.135,.335,3,.87)
+       }
+      }
       for(let k of [-1,1])beam([u,y+h-1.15,z+s*Z/2],[u+k*.73,y+h-.46,z+s*(Z/2+.5)],.143,.166,3,4,1.29)
      }else box(u,y,z+s*Z/2,.36,h,.36,3,1.35)
      if(detail){
@@ -163,7 +193,7 @@ function build(city,mat,profile){
         lights.push(new T.Vector4(X,y+2,Z0,lum))
        }
       }
-      if(detail)for(let k=-2;k<=2;k++)box(u+k*W/46,y+1,z+s*(Z/2-.8),.06,2,.07,3)
+      if(detail)for(let k=-4;k<=4;k++)box(u+k*W/82,y+1,z+s*(Z/2-.8),.06,2,.07,3)
      }
     }
     for(let j=-1;j<=1;j++)box(x+s*W/2,y,z+j*Z/4,.35,h,.35,3)
@@ -181,6 +211,14 @@ function build(city,mat,profile){
    y+=h+1.42
   }
   flush()
+  if(detail&&city.children.length>before&&city.children.at(-1).userData.groups[0]?.name===name){
+   const near=city.children.at(-1),save=seed
+   hall(x,z,w,d,floors,name,false,base)
+   seed=save
+   const far=city.children.at(-1)
+   near.userData.alternate=far
+   far.visible=false
+  }
  }
  profile?.landmarks?.(hall)
  const Y=133.55
@@ -451,16 +489,16 @@ function build(city,mat,profile){
   }
  }
 }
-function waterMesh(mat){
- let p=[],idx=[]
- for(let i=-560;i<=560;i++){
-  let u=i*10
-  for(let j of [-1,1]){
-   let [x,z]=world(u,river(u)+j*(width(u)+4));p.push(x,127.5,z)
+function waterMesh(mat,profile){
+ let p=[],idx=[],uv=[]
+ for(let u=-5600;u<=5600;u+=profile&&u>=40&&u<1010?1:10){
+  let w=width(u)
+  for(let d of [-w-4,-w+2,-w+10,0,w-10,w-2,w+4]){
+   const [x,z]=world(u,river(u)+d),k=p.length/3
+   p.push(x,127.5,z);uv.push(Math.max(0,127.5-(profile?profile(u,d-w):ground(x,z))),0)
+   if(u>-5600&&k%7)idx.push(k-8,k-7,k-1,k-1,k-7,k)
   }
-  let k=(i+560)*2
-  if(k)idx.push(k-2,k-1,k,k,k-1,k+1)
  }
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx)
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx)
  return new T.Mesh(g,mat)
 }

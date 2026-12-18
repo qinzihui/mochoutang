@@ -335,7 +335,7 @@ nav{width:60%;bottom:8px}#where{bottom:18px}
 <label>风速 <output id="windOut"></output><input id="wind" type="range" min="0" max="4" step=".1"></label>
 <label>风向 <output id="angleOut"></output><input id="angle" type="range" min="0" max="360"></label>
 <div class="row"><select id="weather" aria-label="天气"><option value="0">晴</option><option value=".46">薄云</option><option value=".9">雾</option></select>
-<select id="quality" aria-label="画质"><option>低</option><option>中</option><option>高</option><option>极致</option></select>
+<select id="quality" aria-label="画质"><option>移动端</option><option>标准</option><option>极致</option></select>
 <button id="photo">摄影</button></div>
 <div class="row"><label><input type="checkbox" id="sound" checked>环境声</label><label><input type="checkbox" id="music">琴音</label><label><input type="checkbox" id="recite">吟诵</label></div>
 <label><input id="caption" type="checkbox" checked>观赏时显示诗句</label>
@@ -367,7 +367,12 @@ nav{width:60%;bottom:8px}#where{bottom:18px}
 <script src="worlds/tang-luoyang/base.js"></script>
 <script src="engine/noise.js"></script>
 <script src="worlds/tang-luoyang/pond.js"></script>
+<script src="engine/surfaces.js"></script>
+<script src="engine/surface-library.js"></script>
+<script src="engine/atmosphere.js"></script>
 <script src="engine/daylight.js"></script>
+<script src="engine/rocks.js"></script>
+<script src="engine/shoreline.js"></script>
 <script src="engine/grove.js"></script>
 <script src="engine/animals.js"></script>
 <script src="engine/sound.js"></script>

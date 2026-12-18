@@ -27,8 +27,8 @@ const Pond=(()=>{
     landmarks(hall){
      for(const [x,d,f] of [[140,23,2],[252,29,1],[348,28,eras[era].floors],[450,29,2],[665,30,2],[820,28,1]]){
        if(x===348){
-        for(let [key,e] of Object.entries(eras))hall(x,bank(x)+far(x)+d,19,12,e.floors,'分期-'+key,false)
-       }else hall(x,bank(x)+far(x)+d,19,12,f,'池南楼阁',false)
+        for(let [key,e] of Object.entries(eras))hall(x,bank(x)+far(x)+d,19,12,e.floors,'分期-'+key,'bank')
+       }else hall(x,bank(x)+far(x)+d,19,12,f,'池南楼阁','bank')
      }
     },
     tile(x,z,scene,material){
@@ -54,13 +54,13 @@ const Pond=(()=>{
    }
  }
  function surface(mat){
-  let group=new T.Group();group.add(waterMesh(mat))
+  let group=new T.Group();group.add(waterMesh(mat,height))
   const p=[],indices=[],depth=[]
   for(let u=49;u<=1000;u++){
-    let rows=[2,10,13,15,16,17,18,19,20,21,22,24,26,30,50,far(u)-10,far(u)-3,far(u),far(u)+3,far(u)+6,208]
+    let rows=[4,5,6,7,8,9,10,13,15,16,17,18,19,20,21,22,24,26,30,50,far(u)-10,far(u)-3,far(u),far(u)+3,far(u)+6,208]
     for(let j=0;j<rows.length;j++){
       let d=rows[j],k=p.length/3,n=rows.length
-      p.push(...at(u,d,water).toArray());depth.push(Math.max(0,water-height(u,d)),1)
+      p.push(...at(u,d,water).toArray());depth.push(Math.max(0,water-height(u,d)),smooth(4,10,d))
       if(u>49&&j)indices.push(k-n-1,k-n,k,k-n-1,k,k-1)
     }
   }

@@ -11,14 +11,16 @@
  const root=$('observatory').attachShadow({mode:'open'})
  root.append($('observationUI').content.cloneNode(true))
  const guide=Route.guide(),profile=Pond.profile(S.era)
- const city=new T.Scene(),forest=new T.Group(),life=new T.Group(),landRoot=new T.Group(),phases=[]
- const light=R?daylight(scene,R,camera):null,dayFog=scene.fog
+ const city=new T.Scene(),forest=new T.Group(),life=new T.Group(),landRoot=new T.Group(),phases=[],halls=[]
+ const surfaces=await loadSurfaces(R)
+ const light=R?daylight(scene,R,camera,surfaces.uniforms):null,dayFog=scene.fog
  const lake=Pond.surface(light?.water)
  scene.add(landRoot,city,lake,forest,life)
  build(city,light?.city,profile)
  for(let m of city.children){
    let name=m.userData.groups[0]?.name||''
    if(name.startsWith('分期-'))phases.push([m,name.slice(3)])
+   if(m.userData.alternate)halls.push(m)
    m.receiveShadow=true;m.castShadow=true
  }
  let observing=false,night=false
@@ -26,14 +28,25 @@
   actions:{isNight:()=>night,dayTime:()=>format(solar(S.season,S.minutes).time),roam:returnToSpring,light:changeLight,
    settings:settings=>{S.eye=settings.eye;forest.visible=settings.city},lod:updateTerrain,day:drawDay}})
  const lod=terrain(landRoot,(light||obs.sun).land,profile)
+ let stones
+ if(R)try{stones=shoreline(life,light.U)}catch(e){console.warn('Shore detail unavailable',e.message)}
  const garden=R?grove(forest,light):null,actors=R?animals(life,garden,light):null,horse=actors?.horse
  function updateTerrain(x,z){
   lod(x,z)
+  const radius=[76,126,235][quality]*Math.max(1,48/camera.fov)
+  for(const m of halls){
+   const {alternate,groups}=m.userData
+   const b=groups[0]
+   const show=!b.name.startsWith('分期-')||S.era===b.name.slice(3)
+   const near=Math.hypot(b.x-x,b.z-z,camera.position.y-b.y)<radius
+   m.visible=show&&near;alternate.visible=show&&!near
+  }
   if(night||force){
    const mat=(night?obs.sun:light).land
    landRoot.traverse(m=>{if(m.isMesh)m.material=mat})
   }
   garden?.update(camera,quality)
+  if(!night)stones?.update(camera,quality)
  }
  function changeLight(v){
   night=v||!R
@@ -56,7 +69,7 @@
  function drawDay(dt){
   let sim=pause?0:dt;S.clock+=sim
   light.update(S,obs.settings);actors.update(S,sim,camera)
-  light.draw(lake,force||frame++%[6,5,4,2][quality]===0);force=false
+  light.draw(lake,force||frame++%[7,5,3][quality]===0);force=false
  }
  function observe(moon,tool,first=false){
   take();guide.stop();pointers.clear()
@@ -80,7 +93,7 @@
   fov=camera.fov<17?57:clamp(camera.fov,17,90);crouch=false
   qualitySet(quality);panel();hide(false);audio.start()
  }
- let pixel=1,quality=mobile?1:2,frame=0,stamp=0,count=0,last=0,raf
+ let pixel=1,quality=mobile?0:1,frame=0,stamp=0,count=0,last=0,raf
  let entered=false,mounted=false,auto=false,lead=false,crouch=false,mode=0
  let tour=-1,pause=false,play=0,photo=false,freeze=false,force=true
  let yaw,pitch,fov=57,keys={},stick=[0,0],turn=[0,0],lift=0
@@ -93,11 +106,11 @@
   R.setPixelRatio(pixel);R.setSize(innerWidth,innerHeight);force=true
  }
  function qualitySet(i){
-  quality=i;$('quality').selectedIndex=i
-  pixel=Math.min([.73,.91,1.12,1.58][i],Math.sqrt([650000,1050000,1720000,3150000][i]/(innerWidth*innerHeight)))
-  let w=[448,640,896,1336][i]
+  quality=i;light.post.quality(i);$('quality').selectedIndex=i
+  pixel=Math.min([.86,1.12,1.5][i],Math.sqrt([710000,1650000,3150000][i]/(innerWidth*innerHeight)))
+  let w=[480,832,1280][i]
   light.target.setSize(w,Math.round(w*innerHeight/innerWidth))
-  let size=[768,1024,2048,3072][i],sun=light.key
+  let size=[768,1536,3072][i],sun=light.key
   sun.shadow.mapSize.set(size,size)
   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
   resize()
@@ -231,11 +244,13 @@
  ['桃花岸',A(228,18.4),A(224,15,131.45)],
  ['鸳鸯汀',A(232,Pond.lip(232)-.92),A(232,Pond.lip(232)+3.9,127.6)],
  ['洛水残照',A(179,L(179)-6),A(-40,-61,137)],
- ['全景俯瞰',A(390,88,221),A(207,25,128)]]
+ ['全景俯瞰',A(390,88,221),A(207,25,128)],
+ ['桥南楼阁',A(4,111-Pond.bank(4)),A(21,126-Pond.bank(21),140.7)],
+ ['近岸浅滩',A(201,Pond.lip(201)-1.95),A(204,Pond.lip(204)+1.1,127.88)]]
  for(let [i,[title,p,to]] of stops.entries()){
   let b=document.createElement('button');b.textContent=title;$('stops').append(b)
   b.onclick=()=>{
-   stopMove();mode=i===5?2:0;mounted=lead=horse.visible=false;crouch=i===3
+   stopMove();mode=i===5?2:0;mounted=lead=horse.visible=false;crouch=i===3||i===7
    point=p.clone();if(!mode)ground()
    look(point.clone().add(new V(0,mode?0:crouch?.53:1.65,0)),to)
    if(i===4)S.minutes=-13
@@ -397,7 +412,7 @@
     actors.self.feet.forEach((f,j)=>f.position.z=(j?1:-1)*.15*Math.sin(S.clock*6)*(keys.w||keys.s||0))
   }
   if(entered&&!pause)audio.update(S,camera,sim)
-  light.draw(lake,force||frame++%[6,5,4,2][quality]===0);force=false
+  light.draw(lake,force||frame++%[7,5,3][quality]===0);force=false
   if(t-stamp>1000){
    const fps=count*1000/(t-stamp)
    window.stats={fps,position:camera.position.toArray(),direction:camera.getWorldDirection(new V()).toArray(),fov:camera.fov,season:S.season,era:S.era,tri:R.info.render.triangles,calls:R.info.render.calls,pixel,geometries:R.info.memory.geometries}
@@ -413,7 +428,7 @@
  window.addEventListener('pagehide',e=>{
   suspend();if(e.persisted)return
   audio.stop();scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose();m.dispose?.()})
-  obs.sun.dispose?.();light?.target.dispose();light?.key.shadow.dispose();garden?.depth.dispose();R?.dispose()
+  obs.sun.dispose?.();surfaces?.dispose();light?.post.dispose();light?.target.dispose();light?.key.shadow.dispose();garden?.depth.dispose();R?.dispose()
  })
  const bindings=[[canvas,['onpointerdown','onpointermove','onpointerup','onpointercancel','onlostpointercapture','onclick','onwheel']],
   [window,['onkeydown','onkeyup','onblur','onresize']]].map(([el,list])=>[el,Object.fromEntries(list.map(key=>[key,el[key]]))])
