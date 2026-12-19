@@ -24,6 +24,29 @@ function soundscape(world){
   p.pan.value=pan;o.connect(g).connect(p).connect(mus?instrument:master)
   o.start(t);o.stop(t+dur)
  }
+ // Modal bronze strike, direct path and two quieter reflections off the valley walls.
+ function ring(camera){
+  if(!ac||!prefs.sound)return
+  const a=camera.position,d=Math.hypot(a.x-1098,a.y-171,a.z-13493)
+  const inside=Math.abs(a.x-1031)<7&&Math.abs(a.z-13485)<6
+  const bus=ac.createGain(),wall=ac.createBiquadFilter()
+  wall.type='lowpass';wall.frequency.value=inside?720:2900
+  bus.connect(wall)
+  for(const [delay,volume,x] of [[0,1,1098],[.29,.27,1240],[.76,.15,964]]){
+   const tap=ac.createDelay(6),pan=ac.createPanner(),gain=ac.createGain()
+   pan.refDistance=35;pan.rolloffFactor=.81;pan.setPosition(x,171,13493)
+   tap.delayTime.value=Math.min(5,d/343+delay);gain.gain.value=volume
+   wall.connect(tap).connect(gain).connect(pan).connect(master)
+  }
+  const t=ac.currentTime
+  for(const [f,v,span] of [[94,.28,18],[95.3,.12,16],[185.7,.21,14],[230,.13,11],[298,.095,9],[394,.064,8],[597,.049,6],[804,.04,3],[1382,.029,1.7]]){
+   const o=ac.createOscillator(),env=ac.createGain()
+   o.frequency.value=f;env.gain.setValueAtTime(0,t)
+   env.gain.linearRampToValueAtTime(v,t+.012)
+   env.gain.exponentialRampToValueAtTime(.00001,t+span)
+   o.connect(env).connect(bus);o.start(t);o.stop(t+span)
+  }
+ }
  function update(S,camera,dt){
   if(!ac||ac.state!=="running")return
   let [u,d]=Pond.uv(camera.position),t=ac.currentTime
@@ -31,6 +54,7 @@ function soundscape(world){
   master.gain.setTargetAtTime(prefs.sound?prefs.volume:0,t,.035)
   const a=camera.position,b=camera.getWorldDirection(new T.Vector3()),r=Pond.at(u,-4,127.6)
   ac.listener.setPosition(a.x,a.y,a.z);ac.listener.setOrientation(b.x,b.y,b.z,0,1,0)
+  if(a.z>10600)r.set(Longmen.yi(a.z)-Longmen.width(a.z),150,a.z)
   stream.setPosition(r.x,r.y,r.z);flow.frequency.value=730+155*Math.sin(t*.54)
   air.gain.setTargetAtTime(.016*S.air.wind+.006*S.air.rain+.054/(1+Math.abs(d)*.22),t,.1)
   filter.frequency.value=450+S.plants.willow*750+100*Math.sin(t)
@@ -47,7 +71,7 @@ function soundscape(world){
   if(S.view.velocity>.15&&beat<t){
     tone(Math.abs(u)<11?365:149,54,.133,.12);tone(79,38,.16,.1,0,.046);beat=t+.51/S.view.velocity
   }
-  if(S.sky.sun.alt<0&&S.sky.sun.alt>-9&&bell<t){
+  if(a.z<10600&&S.sky.sun.alt<0&&S.sky.sun.alt>-9&&bell<t){
     for(let r of [1,2.05,2.62,4.07])tone(154*r,153.9*r,9/r,.055/r,-.6)
     bell=t+26
   }
@@ -62,5 +86,5 @@ function soundscape(world){
   speechSynthesis.cancel()
   if(prefs.recite){let speech=new SpeechSynthesisUtterance(lines.join('。'));speech.lang='zh-CN';speech.rate=.78;speechSynthesis.speak(speech)}
  }
- return {start,read,update,pause:()=>ac?.suspend(),stop:()=>{ac?.close();window.speechSynthesis?.cancel()}}
+ return {start,read,update,ring,pause:()=>ac?.suspend(),stop:()=>{ac?.close();window.speechSynthesis?.cancel()}}
 }

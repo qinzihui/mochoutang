@@ -15,7 +15,7 @@ function landmarks(){
   const [x,z]=world(u,v)
   stops.push([name,new V(x,y??Route.floorAt(x,z),z),new V(44070,1489,20940),{fly:!!y}])
  }
- return stops
+ return stops.concat(Longmen.stops())
 }
 class RegionSet {
  constructor(){this.rows=new Map()}
@@ -45,7 +45,7 @@ function loadRegionScript(path){
  }))
  return regionFiles.get(path)
 }
-function registerRegions(regions,{life,light,garden,disposeTree,stops}){
+function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}){
  regions.register('weiwangdi',{center:Pond.at(475,15),radius:1850,create(){
   return {update(camera,state){garden.update(camera,state.quality)},dispose(){garden.clear()}}
  }})
@@ -59,5 +59,27 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops}){
   return {update(camera,state){stones?.update(camera,state.quality)},
    dispose(){alive=false;life.remove(bank);disposeTree(bank)}}
  }})
+ const base='worlds/tang-luoyang/regions/longmen/'
+ function area(id,x,z,radius,files){
+  regions.register(id,{center:new T.Vector3(x,168,z),radius,create(){
+   const group=new T.Group();life.add(group)
+   let alive=true,api
+   Promise.all(files.map(file=>loadRegionScript(base+file+'.js'))).then(()=>{
+    if(alive){
+     api=Longmen[id]({group,light,lake,city})
+     group.name=id
+     group.userData.ready=true
+    }
+   }).catch(e=>console.error('区域加载失败',id,e))
+   return {update(cam,S){if(api)api.update?.(cam,S)},dispose(){
+    alive=false;api?.dispose?.();life.remove(group)
+    group.traverse(m=>{m.geometry?.dispose();if(m.material&&m.material!==light.city&&m.material!==light.land)m.material.dispose();m.dispose?.()})
+   }}
+  }})
+ }
+ area('southRoad',720,6870,6570,['forest','road'])
+ area('gorge',1430,12475,3650,['forest','gorge'])
+ area('shrine',1264,12480,980,['carving','relief'])
+ area('monastery',1070,13476,1790,['forest','temple'])
  // Register additional regions here. Load large geometry only from create().
 }

@@ -30,7 +30,11 @@ async function verify(){
   await click('#marks button:first-child')
   const ready=()=>p.waitForFunction(()=>window.worldState&&worldState().frame>4)
   await ready()
-  const read=async()=>{await p.waitForTimeout(320);return p.evaluate(()=>worldState())}
+  // State mutations are applied to the camera by the next animation frame.
+  const read=async()=>{
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+   return p.evaluate(()=>worldState())
+  }
   assert.equal((await read()).state.preset,'meng')
   await snap('winter-final')
   await click('#more');await click('details:nth-child(10) summary');await click('a[href="index.html"]')
@@ -53,7 +57,7 @@ async function verify(){
   await click('#ride');await click('#mode');await click('#mode')
   const flying=await read();assert.equal(flying.state.view.mode,2)
   await input('clock','02:02:04');assert((await unchanged(flying)).night)
-  await p.keyboard.down('e');await p.waitForTimeout(290);await p.keyboard.up('e')
+  await p.keyboard.down('e');await read();await p.keyboard.up('e')
   assert((await read()).y>flying.y)
   await click('#peaks')
   const lens=await read();assert(lens.observing)

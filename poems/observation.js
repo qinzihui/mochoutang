@@ -126,7 +126,8 @@ function pick(x,y){
  for(const k of ['sun','moon'])$(k).onclick=()=>{
   controls.stop();rig.yaw=S.sky[k].az*D;rig.pitch=S.sky[k].alt*D;rig.fov=12;rig.scope=true;ui.panel()
  }
- const tags=[...peaks,{name:'天津桥',x:0,y:133.55,z:0}].map((t,i)=>{
+ const tags=[...peaks,{name:'天津桥',x:0,y:133.55,z:0},
+  {name:'定鼎门',x:408,y:157,z:3611},{name:'大像龛',x:1266,y:191.14,z:12480},{name:'奉先寺',x:1070,y:181,z:13446}].map((t,i)=>{
   if(i<2)$('peak'+i).onclick=()=>inspect(t)
   const b=document.createElement('button');b.onclick=()=>inspect(t);$('tags').append(b)
   return {t,b}

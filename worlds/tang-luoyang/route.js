@@ -8,7 +8,7 @@ const Route=(()=>{
  function floorAt(x,z,city=true){
   const [u,v]=local(x,z)
   if(city&&deck(u,v))return 133.55
-  return Math.max(ground(x,z),127.5)
+  return Longmen.walk(x,z)??Math.max(ground(x,z),127.5)
  }
  function canStep(p,x,z){
   const [u,v]=local(x,z),[a,b]=local(p.x,p.z)
@@ -17,12 +17,13 @@ const Route=(()=>{
    if(Math.abs(b)<=110&&deck(a,b)!==deck(u,v))return false
    if(deck(u,v))return true
   }
-  return ground(x,z)>127.49
+  return !Longmen.blocked(x,z)&&ground(x,z)>127.49&&Math.abs(floorAt(x,z)-p.y)<.72
  }
  const onDike=p=>{const [u,d]=Pond.uv(p);return u>92&&u<957&&Math.abs(d-Pond.path(u))<8}
  const at=(u,v)=>{let [x,z]=world(u,v);return new T.Vector3(x,floorAt(x,z),z)}
  function guide(){
-  const nodes=[],center=110
+  let nodes=[],trip=false,distances=[]
+  const center=110
   for(let v=-center;v<=110;v++)nodes.push(at(0,v))
   for(let i=1;i<=12;i++){
    let a=i*Math.PI/24
@@ -31,14 +32,38 @@ const Route=(()=>{
   for(let u=6;u<=930;u++)nodes.push(Pond.at(u,Pond.path(u)))
   const end=nodes.length-1-930+243
   let heading=0,index=0,step=0,goal=0,free=false
+  const original=nodes
+  function nearest(list,p){
+   let idx=0,min=Infinity
+   list.forEach((pt,i)=>{const d=Math.hypot(p.x-pt.x,p.z-pt.z);if(d<min){min=d;idx=i}})
+   return [idx,min]
+  }
   const bridge=p=>local(p.x,p.z)[0]>75
   return {
+   get trip(){return trip&&!!step},
+   get remaining(){return Math.abs((distances[index]||0)-(distances[goal]||0))},
+   south(p){
+    const south=Longmen.path(),[ix,dist]=nearest(original,p)
+    const north=ix<220&&dist<18?original.slice(0,221):original.slice(220).reverse()
+    const route=[...north,...south]
+    const back=p.z>13250
+    let [at,d]=nearest(route,p)
+    if(back&&Math.abs(p.x-1070)<51&&p.z>13418&&p.z<13528)at=route.length-1
+    if(d>(back?115:24))return false
+    nodes=route;trip=true;index=at
+    distances=[0]
+    for(let i=1;i<nodes.length;i++)distances[i]=distances[i-1]+nodes[i].distanceTo(nodes[i-1])
+    goal=back?original.length-1-end:nodes.length-1
+    step=back?-1:1;free=false
+    return true
+   },
    get heading(){return heading},
    get running(){return step!==0},
-   label(p){return step?'停止随行':bridge(p)?'走到天津桥':'走到魏王堤'},
+   label(p){return step?'停止随行':p.z>500?'南北古道':bridge(p)?'走到天津桥':'走到魏王堤'},
    stop(){step=0},
    freeLook(){free=true},
    start(p,west=bridge(p)){
+    nodes=original;trip=false
     let min=Infinity
     nodes.forEach((o,i)=>{
       let r=Math.hypot(o.x-p.x,o.z-p.z)

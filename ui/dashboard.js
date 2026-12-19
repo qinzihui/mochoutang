@@ -55,6 +55,24 @@ function dashboard(S,context){
   }
  }
  const world=k=>S[k],write=(k,v)=>S[k]=v
+ fields('mansions',[['xiu','二十八宿距星'],['dipper','北斗七星']],world,write)
+ const labels=[]
+ function constellations(){
+  const taken=[]
+  S.sky.stars.forEach(({dir,name,alt},i)=>{
+   if(i<6)return
+   const el=labels[i]??=document.createElement('span')
+   el.hidden=true
+   if(!(i<34?S.xiu:S.dipper)||alt<2||S.sky.daylight>.45)return
+   const p=dir.clone().multiplyScalar(10000).add(camera.position).project(camera)
+   if(p.z>1||p.z<0||Math.abs(p.x)>.92||Math.abs(p.y)>.84)return
+   const x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2
+   if(taken.some(([a,b])=>Math.abs(a-x)<45&&Math.abs(b-y)<20))return
+   taken.push([x,y])
+   if(!el.parentNode){el.textContent=name;$('starNames').append(el)}
+   el.style.left=x+'px';el.style.top=y+'px';el.hidden=false
+  })
+ }
  fields('geography',[['city','历史建筑与榆柳'],['tags','地标标注'],['pick','点击测量'],['curve','地球曲率'],['refraction','标准折射']],world,write)
  fields('optics',[['lamps','灯火',0,200,1,'%'],['adapt','暗适应',0,100,1,'%'],['snowline','雪线',300,1700,10,' m']],world,write)
  fields('lens',[['fov','视场角',1,100,.1,'°'],['eye','视高',.5,5,.05,' m'],['speedFly','飞行速度',2,1500,1,' m/s']],
@@ -134,12 +152,18 @@ function dashboard(S,context){
   if($('hud').hidden)return
   const c=S.calendar,a=S.air,e=S.events,h=S.sky,o=S.observer
   const [u,v]=local(rig.point.x,rig.point.z),[x,d]=Pond.uv(rig.point)
-  const place=Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山'):'洛阳盆地'
+  const place=Longmen.name(rig.point)||(Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山') :'洛阳盆地')
+  $('trip').hidden=!guide.trip
+  text('trip','古道　'+(guide.remaining/1000).toFixed(2)+' km　·　停止')
+  text('south',guide.trip?'停止赶路':rig.point.z>13250?'骑回魏王堤':'骑往龙门')
+  $('plan').hidden=rig.point.z>530
+  $('waymark').setAttribute('cx',12+278*clamp(rig.point.z/13508,0,1))
+  constellations()
   text('place',place);text('date',c.date);text('term',c.term)
   text('sky',a.type+' '+Math.round(a.temp)+'°')
   $('freeFlag').hidden=!S.free
   text('time',fmt(c.seconds));text('pause',S.paused?'▷':'Ⅱ')
-  if(S.rate>86400&&!$('speed').querySelector('[value="'+S.rate+'"]'))option('speed','延时',S.rate)
+  if(S.rate>0&&!$('speed').querySelector('[value="'+S.rate+'"]'))option('speed','延时',S.rate)
   $('speed').value=S.paused?0:S.rate
   text('play',S.rate>86400?'结束延时':'延时演变')
   text('ride',rig.mounted?'下马':'上马')

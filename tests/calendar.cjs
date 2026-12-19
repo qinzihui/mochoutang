@@ -1,6 +1,6 @@
 // Headless model checks are additional to the GL cycle test.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm')
-const src=['engine/three.r160','worlds/tang-luoyang/base','worlds/tang-luoyang/pond','worlds/tang-luoyang/route','engine/astronomy/sky','engine/weather/climate','engine/core/world-state','presets/luoyang']
+const src=['engine/three.r160','worlds/tang-luoyang/base','worlds/tang-luoyang/regions/longmen/land','worlds/tang-luoyang/pond','worlds/tang-luoyang/route','engine/astronomy/sky','engine/weather/climate','engine/core/world-state','presets/luoyang']
 const context=vm.createContext({console,structuredClone,Astronomy:require('../engine/astronomy/astronomy.browser.min.js'),Date})
 for(const id of src)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../'+id+'.js'),'utf8'),context)
 const {Sky,WorldState,presets}=vm.runInContext('({Sky,WorldState,presets})',context)

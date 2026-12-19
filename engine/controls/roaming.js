@@ -5,6 +5,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
  const floor=p=>Route.floorAt(p.x,p.z)
  function ground(){rig.point.y=Math.max(127.52,floor(rig.point))}
  function saddle(){
+   ui.rise?.()
    take();guide.stop();rig.auto=rig.lead=rig.crouch=false;rig.mounted=!rig.mounted;rig.mode=0;ground()
    if(rig.mounted){horse.position.copy(rig.point);horse.rotation.set(0,-rig.yaw,0);horse.visible=true}
    else{
@@ -24,8 +25,20 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   }else{panel(5);return}
   sync()
  }
+ $('south').onclick=()=>{
+  ui.rise?.()
+  if(guide.trip){stop();sync();return}
+  take();guide.stop()
+  if(!guide.south(rig.point)){$('journey').textContent='请先前往堤西柳径、天津桥、定鼎门或山门。';return}
+  rig.scope=rig.crouch=rig.lead=rig.auto=false;rig.mode=0;rig.fov=57
+  rig.mounted=horse.visible=true
+  rig.pace=+$('pace').value
+  panel()
+ }
+ $('trip').onclick=()=>{stop();sync()}
+ $('pace').onchange=()=>rig.pace=+$('pace').value
  $('wander').onclick=()=>follow(true)
- $('walkToBridge').onclick=()=>follow(false)
+ $('walkToBridge').onclick=()=>!guide.running&&rig.point.z>500?panel(5):follow(false)
  $('lead').onclick=()=>{take();guide.stop();rig.auto=false;if(rig.mounted)saddle();rig.lead=!rig.lead;horse.visible=true;rig.mode=0;ground();sync()}
  $('mode').onclick=()=>{if(rig.scope){$('wide').click();return}take();guide.stop();rig.auto=false;rig.mode=(rig.mode+1)%3;if(rig.mode===2){rig.point=camera.position.clone();rig.auto=rig.mounted=rig.lead=horse.visible=false}else ground();sync()}
  $('low').onclick=()=>{take();guide.stop();rig.auto=false;if(rig.mounted)saddle();rig.mode=0;ground();rig.crouch=!rig.crouch;sync()}
@@ -63,14 +76,14 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   rig.yaw+=turn[0]*dt*1.6;rig.pitch=clamp(rig.pitch+turn[1]*dt*1.2,-1.52,1.52)
   let speed=(rig.mode===2?Math.max(rig.speed,rig.point.y*.26):rig.mounted?2.1:1.72)*(keys.shift?rig.mode===2?7:2.2:1)
   rig.velocity=0;rig.graze=false
-  if(side||ahead){guide.stop();rig.auto=false}
+  if(side||ahead){ui.rise?.();guide.stop();rig.auto=false}
   if(turn[0]||turn[1])guide.freeLook()
   if(guide.running){
    held+=dt
    rig.graze=rig.auto&&held%27>23
    if(!rig.graze){
-    rig.velocity=keys.shift?10:rig.auto?1.06:3.1
-    let target=guide.advance(rig.point,rig.velocity*dt)
+    rig.velocity=guide.trip?(keys.shift?13:8):keys.shift?10:rig.auto?1.06:3.1
+    let target=guide.advance(rig.point,rig.velocity*dt*(guide.trip?(rig.pace||1):1))
     if(target!=null){
      rig.yaw+=Math.atan2(Math.sin(target-rig.yaw),Math.cos(target-rig.yaw))*Math.min(1,dt*6)
      rig.pitch+=(-.084-rig.pitch)*Math.min(1,dt*5)
@@ -102,7 +115,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   }
   if(rig.mounted)horse.visible=true
   camera.position.copy(rig.point);camera.rotation.set(rig.pitch,-rig.yaw,0,'YXZ');camera.fov=rig.fov
-  if(rig.mode!==2)camera.position.y+=rig.mounted?2.59+.025*Math.sin(S.clock*7)*Math.min(1,rig.velocity):rig.crouch?.54:rig.eye
+  if(rig.mode!==2)camera.position.y+=rig.mounted?2.59+.025*Math.sin(S.clock*7)*Math.min(1,rig.velocity):rig.rest==='lie'?.84:rig.rest?1.44:rig.crouch?.54:rig.eye
   if(rig.mounted)camera.position.addScaledVector(new V(Math.sin(horse.rotation.y),0,Math.cos(horse.rotation.y)),.13)
   if(rig.mode===1&&!rig.scope){
    camera.position.addScaledVector(camera.getWorldDirection(new V()),-4.1);camera.position.y+=.74
@@ -117,7 +130,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   const v=target.clone().sub(camera.position)
   rig.yaw=Math.atan2(v.x,-v.z);rig.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
  }
- function stop(){take();guide.stop();rig.auto=false}
+ function stop(){ui.rise?.();take();guide.stop();rig.auto=false}
  function fly(p){
   stop();rig.mode=2;rig.lead=rig.mounted=horse.visible=false
   rig.point.copy(p)
@@ -145,7 +158,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
  window.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
   const k=e.key.toLowerCase()
-  if(k==='escape'){panel();hide(false);take();return}
+  if(k==='escape'){ui.rise?.();panel();hide(false);take();return}
   if(e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')&&k.length===1)return
   const action={h:'hide',p:'photo',m:'map',r:'ride',v:'mode',f:'wander',c:'low'}[k]
   if(action){e.preventDefault();$(action).click();return}

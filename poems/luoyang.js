@@ -21,7 +21,7 @@
  const actors=R?animals(life,garden,light):{horse:new T.Group(),pairs:[{g:new T.Group()},{g:new T.Group()}]}
  const rain=R?precipitation(scene):null
  if(R){
-  registerRegions(regions,{life,light,garden,disposeTree,stops})
+  registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city})
  }
  const film=filmDirector(S,camera,actors,garden,guide,$)
  const controls=roaming(S,{camera,guide,actors,film,ui,$,canvas,stops})
@@ -46,13 +46,15 @@
  }
  window.onresize=()=>qualitySet(S.quality);qualitySet(S.quality)
  dashboard(S,{ui,$,camera,controls,film,guide,stops,qualitySet,audio,city})
+ const stay=lodging(S,{ui,$,controls,audio,camera})
  const id=new URLSearchParams(location.search).get('preset')||location.hash.slice(1)
  controls.preset(Object.hasOwn(presets,id)?id:id==='spring'?'wei':'meng')
  S.observe(camera.position)
  const rig=S.view
  function updateTerrain(){
   const {x,y,z}=camera.position
-  city.visible=forest.visible=S.city
+  city.visible=S.city&&z<9200;forest.visible=S.city&&z<2800
+  lake.children[0].visible=lake.children[1].visible=z<9000
   lod(x,z)
   const radius=[76,126,235][S.quality]*Math.max(1,48/camera.fov)
   for(const m of halls){
@@ -65,11 +67,12 @@
  }
  function animate(t){
   const elapsed=last?Math.max(0,(t-last)*.001):0,dt=Math.min(.13,elapsed);last=t
-  const sim=S.advance(elapsed)
+  const previous=S.time,sim=S.advance(stay.interval(elapsed))
   if(film.running)film.film(sim)
   else controls.explore(dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   S.observe(camera.position)
+  stay.update(previous,elapsed)
   updateTerrain()
   light.update(S);actors.update?.(S,Math.min(.13,sim),camera);rain?.update(S,camera)
   if(actors.self){
@@ -110,6 +113,6 @@
  })
  window.worldState=()=>({scene:scene.uuid,city:city.uuid,terrain:landRoot.uuid,camera:camera.uuid,
   uv:local(camera.position.x,camera.position.z),y:camera.position.y,night:S.sky.sun.alt<0,observing:rig.scope,mounted:rig.mounted,
-  walking:guide.running,willows:garden.trees?.filter(t=>!t.peach).length,frame,state:structuredClone(S)})
+  walking:guide.running,willows:garden.trees?.filter(t=>!t.peach).length,frame,trip:guide.trip,remaining:guide.remaining,areas:[...regions.rows].filter(([id,e])=>e.live).map(([id])=>id),state:structuredClone(S)})
  resume()
 })().catch(e=>{document.getElementById('wait').textContent='加载失败 · '+e.message;console.error(e)})

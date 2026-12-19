@@ -9,7 +9,7 @@ function dem(x,z){
  return mix(mix(data[i],data[i+1],a%1),mix(data[i+3001],data[i+3002],a%1),b%1)
 }
 function ground(x,z){
- let h=dem(x,z)
+ let h=Longmen.height(x,z,dem(x,z))
  if(x<-6500||x>6700||Math.abs(z)>4500)return h
  let [u,v]=local(x,z),a=Math.abs(v-river(u))-width(u)
  let blend=clamp((Math.max(Math.abs(u-1000)-4500,Math.abs(v)-3350))/700,0,1)
@@ -24,7 +24,8 @@ function floorAt(x,z,city=true){
 function terrain(scene,material,profile){
  let tiles=[]
  function tile(x,z,step){
-  if(profile?.tile && Math.abs(x+1500)<1600 && Math.abs(z+1500)<1600)return profile.tile(x,z,scene,material)
+  if(step===15 && profile?.tile && Math.abs(x+1500)<1600 && Math.abs(z+1500)<1600)return profile.tile(x,z,scene,material)
+  if(step===3)return gorgeTile(x,z,scene,material)
   let n=3000/step,m=n+1,p=[],idx=[]
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
    let X=x+i*step,Z=z+j*step,k=j*m+i
@@ -39,6 +40,8 @@ function terrain(scene,material,profile){
   }
   let g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals()
+  const uv=[];for(let i=0;i<p.length;i+=3)uv.push(p[i+2],100)
+  g.setAttribute("uv",new T.Float32BufferAttribute(uv,2))
   let obj=new T.Mesh(g,material);obj.userData.terrain=true;scene.add(obj);return obj
  }
  for(let z=-24000;z<42000;z+=3000)for(let x=-18000;x<72000;x+=3000)tiles.push({x,z})
@@ -48,22 +51,23 @@ function terrain(scene,material,profile){
   px=X;pz=Z
   for(let t of tiles){
    let {x,z}=t,d=Math.hypot(x+1500-X,z+1500-Z)
-   let step=(Math.abs(x+1500)<1600&&Math.abs(z+1500)<1600?15:
+   let step=x===0&&(z===9000||z===12000)&&d<4650?3:(Math.abs(x+1500)<1600&&Math.abs(z+1500)<1600&&Math.abs(Z)<6200?15:
     d<4700||(x>=39000&&x<60000&&z>=12000&&z<24000)?30:
     d<11000||x>=27000&&x<63000&&z>=9000&&z<=27000?60:
     d<20500?120:300)
    if(step===t.step)continue
-   if(t.o){scene.remove(t.o);t.o.geometry.dispose()}
+   if(t.o){scene.remove(t.o);t.o.traverse(m=>m.geometry?.dispose())}
    t.o=tile(x,z,step);t.step=step
   }
  }
 }
 const drop=(d,curved)=>Number(curved)*d*d/12742000
 function build(city,mat,profile){
+ const project=profile?.construct?((x,z)=>[x,z]):world
  let lights=city.userData.lights=[]
  let seed=806,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  let p=[],a=[],items=[],item,kind='建筑'
- const set=(name,x,z,y,base)=>{let [X,Z]=world(x,z);item={name,x:X,z:Z,y,base,skip:profile?.omit?.(name,x,z)}}
+ const set=(name,x,z,y,base)=>{let [X,Z]=project(x,z);item={name,x:X,z:Z,y,base,skip:profile?.omit?.(name,x,z)}}
  function flush(){
   if(!p.length)return
   let g=new T.BufferGeometry()
@@ -74,7 +78,7 @@ function build(city,mat,profile){
  }
  function tri(A,B,C,m=0,t=1){
   if(item?.skip)return
-  for(let v of [A,B,C]){let [x,z]=world(v[0],v[2]);p.push(x,v[1],z);a.push(m,t)}
+  for(let v of [A,B,C]){let [x,z]=project(v[0],v[2]);p.push(x,v[1],z);a.push(m,t)}
   items.push(item)
  }
  function quad(A,B,C,E,m,t){tri(A,B,C,m,t);tri(C,E,A,m,t)}
@@ -220,6 +224,12 @@ function build(city,mat,profile){
    far.visible=false
   }
  }
+ if(profile?.construct){
+  profile.construct({set,flush,box,tri,quad,beam,roof,hall,rand})
+  flush()
+  for(const m of city.children)m.castShadow=m.receiveShadow=true
+  return
+ }
  profile?.landmarks?.(hall)
  const Y=133.55
  kind='桥体'
@@ -291,7 +301,20 @@ function build(city,mat,profile){
  }
  kind='建筑'
  for(let s of [-1,1])for(let l of [-1,1])hall(s*21,l*126,16,11,2,'桥头楼阁')
- for(let [x,z,w,d,f,name] of [[0,-1285,52,18,2,'应天门'],[0,-460,40,14,2,'端门'],[0,3634,45,16,2,'定鼎门'],[2240,3634,38,14,2,'长夏门'],[-1080,3634,30,12,2,'厚载门'],[0,-1740,57,35,2,'宫城正殿'],[356,145,24,13,2,'临水楼阁'],[177,126,17,10,1,'河畔堂屋'],[108,143,21,12,1,'河畔堂屋'],[-121,161,19,13,2,'临水楼阁'],[590,120,19,13,3,'坊中楼阁'],[815,50,23,14,2,'坊中楼阁']])hall(x,z,w,d,f,name,Math.abs(z)<300)
+ for(let [x,z,w,d,f,name] of [[0,-1285,52,18,2,'应天门'],[0,-460,40,14,2,'端门'],[2240,3634,38,14,2,'长夏门'],[-1080,3634,30,12,2,'厚载门'],[0,-1740,57,35,2,'宫城正殿'],[356,145,24,13,2,'临水楼阁'],[177,126,17,10,1,'河畔堂屋'],[108,143,21,12,1,'河畔堂屋'],[-121,161,19,13,2,'临水楼阁'],[590,120,19,13,3,'坊中楼阁'],[815,50,23,14,2,'坊中楼阁']])hall(x,z,w,d,f,name,Math.abs(z)<300)
+ // Three passable gate bays above the continuous imperial avenue.
+ const gateY=ground(...world(0,3634))
+ set('定鼎门',0,3634,gateY+8,gateY)
+ for(const sign of [-1,1]){
+  box(18.5*sign,gateY-2,3634,12,10,17,1,.8)
+  box(6.6*sign,gateY-2,3634,4,10,17,1,.88)
+  for(const side of [-1,1])for(const u of [4.8,8.4,12.7,19,23])
+   beam([u*sign,gateY,3634+side*8.6],[u*sign,gateY+7,3634+side*8.6],.33,.29,3,8)
+ }
+ box(0,gateY+6.6,3634,48,1.8,17.5,3)
+ box(0,gateY+8,3634,49,1.2,18.4,0)
+ flush()
+ hall(0,3634,41,14,2,'定鼎门城楼','bank',gateY+9)
  function wall(x,z,X,Z,h,name,w=3){
   let n=Math.ceil(Math.hypot(X-x,Z-z)/58)
   for(let i=0;i<n;i++){

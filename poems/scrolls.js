@@ -1,10 +1,10 @@
 // Cinematic paths run on the same clock and camera as free exploration.
 function filmDirector(S,camera,actors,garden,guide,$){
  const V=T.Vector3,A=Pond.at,along=u=>A(u,Pond.path(u)),horse=actors.horse,rig=S.view
- let tour=-1
+ let tour=-1,savedRate=1
  function take(){
   if(tour<0)return
-  tour=-1;rig.point=camera.position.clone();rig.yaw=-camera.rotation.y;rig.pitch=camera.rotation.x
+  S.rate=savedRate;tour=-1;rig.point=camera.position.clone();rig.yaw=-camera.rotation.y;rig.pitch=camera.rotation.x
   rig.fov=camera.fov;rig.mode=2;horse.visible=rig.auto=rig.mounted=false;$('line').textContent=''
  }
  function film(dt){
@@ -13,10 +13,11 @@ function filmDirector(S,camera,actors,garden,guide,$){
   if(i<0)return take()
   let [end,a,b,target,zoom]=p.shots[i],start=i?p.shots[i-1][0]:0
   let q=Pond.smooth(start,end,tour)
-  let pos=A(...a).lerp(A(...b),q)
+  const from=p.origin==="world"?((x,z,y)=>new V(x,y,z)):A
+  let pos=from(...a).lerp(from(...b),q)
 
   let focus=target==='ducks'?actors.pairs[0].g.position.clone().lerp(actors.pairs[1].g.position,.5):
-   target==='sun'?pos.clone().add(S.sky.sun.dir):p.targetFrame==='world'?new V(...target):A(...target)
+   target==='sun'?pos.clone().add(S.sky.sun.dir):p.origin==='world'?from(...target):p.targetFrame==='world'?new V(...target):A(...target)
   const horseShot=p.horseShots?.[i],subject=p.subjects?.[i]
   horse.visible=!!horseShot
   if(subject){
@@ -40,6 +41,6 @@ function filmDirector(S,camera,actors,garden,guide,$){
   $('line').style.opacity=Math.min(1,Math.sin(Math.PI*((tour-marks[index])/(marks[index+1]-marks[index])))*4)
  }
  return {take,film,get running(){return tour>=0},start(){
-  guide.stop();rig.mounted=rig.auto=rig.lead=rig.crouch=S.paused=false;rig.mode=0;rig.scope=false;tour=0
+  guide.stop();rig.mounted=rig.auto=rig.lead=rig.crouch=S.paused=false;rig.mode=0;rig.scope=false;tour=0;savedRate=S.rate;const p=presets[S.preset];if(p.durationHours)S.rate=p.durationHours*3600/p.shots.at(-1)[0]
  }}
 }

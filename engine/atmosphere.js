@@ -73,7 +73,7 @@ function atmosphere(renderer,scene,camera,sun,U){
         if(i>=steps)break;
         float s=(float(i)+.5+(jitter-.5)*.68)/float(steps);
         vec3 p=origin+ray*(s*s*lengthM);
-        float rho=exp(-max(p.y-128.,0.)*.066)*( .65+.55*noise(p.xz*.022));
+        float rho=exp(-max(p.y-(p.z>10500.?153.:128.),0.)*.066)*( .65+.55*noise(p.xz*.022));
         float tau=2.*s*lengthM/float(steps)*rho*(.00039+.0015*mistK);
         veil+=tau;
         beam+=tau*(tier>1.5?lightAt(p):.78);

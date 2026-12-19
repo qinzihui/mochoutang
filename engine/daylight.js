@@ -1,6 +1,6 @@
 function daylight(scene,renderer,camera,maps){
  const V=T.Vector3,C=T.Color
- const U={...maps,starsDir:{value:Array.from({length:6},()=>new V())},moonDir:{value:new V()},eq:{value:new T.Matrix3()},
+ const U={...maps,moonDir:{value:new V()},eq:{value:new T.Matrix3()},
   ...Object.fromEntries('cloudK phase moonR moonK discK frost wet coverSnow ice level grass goldLeaf bloom leafPeach litter petals peony reed maple redLeaf'.split(' ').map(k=>[k,{value:0}])),snow:{value:0},lineH:{value:940},bend:{value:0},lamps:{value:1},sunDir:{value:new V()},haze:{value:new C()},zenith:{value:new C()},
   spring:{value:0},tick:{value:0},gold:{value:0},daylightK:{value:1},wind:{value:new T.Vector2(1,0)},
   vp:{value:new T.Matrix4()},mirrorTex:{value:null},mistK:{value:0},rings:{value:Array.from({length:10},()=>new T.Vector4(0,0,10,0))}}
@@ -16,7 +16,7 @@ function daylight(scene,renderer,camera,maps){
  const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:U,depthWrite:false,depthTest:false,
  vertexShader:`varying vec3 ray;
  void main(){ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,.999999,1.);}`,
- fragmentShader:common+`varying vec3 ray;uniform vec3 starsDir[6];
+ fragmentShader:common+`varying vec3 ray;
  void main(){
  vec3 r=normalize(ray);float t=max(0.,r.y),a=length(r-sunDir);
  vec3 col=mix(haze,zenith,1.-exp(-t*4.6));
@@ -28,11 +28,8 @@ function daylight(scene,renderer,camera,maps){
  col+=glow+sunColor()*discK*(.48*exp(-a*19.)+2.15*exp(-a*72.)+5.*(1.-smoothstep(.0042,.0053,a)))*(1.-.87*cover)*(1.-mistK*.66);
  // Transform the view ray from horizontal north-west-up back to equatorial J2000.
  vec3 stars=vec3(-r.z,-r.x,r.y)*eq;
- vec2 grid=vec2(atan(stars.y,stars.x),asin(stars.z))*324.;
- float star=hash(floor(grid));
- float point=smoothstep(.995,1.,star)*(1.-smoothstep(.01,clamp(length(fwidth(grid)),.075,.42),length(fract(grid)-.5)));
- float starRadius=max(.000085,1.7*length(fwidth(r)));
- for(int i=0;i<6;i++)point+=1.4*(1.-smoothstep(.0,starRadius,distance(r,starsDir[i])));
+ float gal=abs(dot(stars,vec3(-.867666,-.198076,.455984)));
+ float point=(1.-smoothstep(.014,.24,gal))*(.003+.026*clouds(stars.xy*13.+stars.z*4.))*(1.-moonK*.76);
  float d=length(r-moonDir),radius=moonR;
  vec3 east=normalize(cross(moonDir,vec3(0.,1.,0.)));
  vec2 uv=vec2(dot(r,east),dot(r,cross(east,moonDir)))/radius;
@@ -48,6 +45,7 @@ function daylight(scene,renderer,camera,maps){
  gl_FragColor.rgb=mix(linearToOutputTexel(vec4(haze,1.)).rgb,gl_FragColor.rgb,max(smoothstep(-.018,.075,r.y),1.-smoothstep(.012,.065,a)));
  }`}))
  sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky)
+ const dots=firmament(scene,U)
  scene.fog=new T.FogExp2(0xffffff,.0022)
  const hemi=new T.HemisphereLight(0xd9e8ff,0xe6c7a3,1.35),key=new T.DirectionalLight(0xffe4be,3)
  scene.add(hemi,key,key.target);key.castShadow=true
@@ -66,17 +64,23 @@ function daylight(scene,renderer,camera,maps){
    sh.fragmentShader='uniform sampler2D soilBase,soilData,stoneBase,stoneData,woodBase,woodData;\n'+vars+common+sh.fragmentShader.replace('#include <color_fragment>',city?`
     float i=code.x;
     vec3 tint=i<.5?vec3(.32,.30,.26):i<1.5?vec3(.65,.51,.34):i<2.5?vec3(.087,.09,.097):i<3.5?vec3(.189,.075,.036):i<4.5?vec3(.25,.125,.045):vec3(.102,.078,.047);
+    if(i>5.5)tint=i<6.5?vec3(.38,.042,.014):i<7.5?vec3(.031,.142,.132):i<8.5?vec3(.69,.368,.098):vec3(.26,.095,.023);
+    if(i>8.5)totalEmissiveRadiance+=vec3(2.9,.76,.14)*lamps*code.y*(1.-.89*daylightK);
     if(abs(i-4.)<.1)totalEmissiveRadiance+=vec3(3.,.97,.22)*lamps*code.y*(1.-smoothstep(.08,.5,daylightK+hash(floor(coord.xz))*.2));
     vec3 axes=abs(cross(dFdx(coord),dFdy(coord)));
     vec2 st=(axes.y>max(axes.x,axes.z)?coord.xz:vec2(axes.x>axes.z?coord.z:coord.x,coord.y))*.46;
     Relief detail=sampleRelief(stoneBase,stoneData,st,vec2(0.),0.);
-    if(i>2.5&&i<4.5)detail=sampleRelief(woodBase,woodData,st.yx,vec2(0.),0.);
+    if((i>2.5&&i<4.5)||i>5.5)detail=sampleRelief(woodBase,woodData,st.yx,vec2(0.),0.);
     detail.slope*=i<.5?.45:.24;
     vec3 variation=clamp(detail.color*3.9,.39,1.57);
     diffuseColor.rgb=tint*code.y*mix(vec3(1.),variation,i<.5?.61:.48)*(.83+.26*noise(coord.xz*3.+coord.y));
    `:`
     vec2 p=coord.xz;float n=clouds(p*.65);float grit=mix(noise(p*66.)+.6*noise(p*22.)+.22*noise(p*181.),.91,smoothstep(2.,17.,distance(cameraPosition,coord)));
     float road=1.-smoothstep(1.0,1.95,abs(code.y)+n*.94-.45+grit*.17);
+    if(coord.y>131.&&p.y>140.&&p.y<10000.){
+     float x=p.x-.113054*p.y-smoothstep(4200.,5400.,p.y)*(45.*sin(p.y*.002)+17.*sin(p.y*.004));
+     road=max(road,1.-smoothstep(2.7,3.8,abs(x)+n));
+    }
     float green=smoothstep(.1,.78,grass+.5*n-.25);
     vec3 grass=mix(vec3(.39,.27,.11),vec3(.115,.158,.043),green);
     vec3 dirt=mix(vec3(.19,.111,.06),vec3(.53,.39,.25),n*.66+grit*.26);
@@ -98,6 +102,18 @@ function daylight(scene,renderer,camera,maps){
     col*=1.-.36*(1.-smoothstep(.005,.023,printK))*step(hoof.x,.041)*road*(1.-smoothstep(2.,11.,distance(cameraPosition,coord)));
     col=mix(col,vec3(.78,.84,.89),clamp(frost*.24+coverSnow*smoothstep(.06,.57,n+.33-road*.36),0.,1.));
     col*=.45+.55*smoothstep(127.5,128.2,coord.y);
+    if(p.y>10000.&&p.y<15100.&&p.x>300.&&p.x<2500.){
+     vec3 slope=normalize(cross(dFdx(coord),dFdy(coord)));
+     float rockK=1.-smoothstep(.52,.92,abs(slope.y));
+     vec2 rockUV=vec2(p.x+p.y,coord.y)*.144;
+     float grain=clouds(rockUV*1.2);
+     rockUV+=grain*.31;
+     detail.slope*=1.-.92*rockK;
+     vec3 stone=texture2D(stoneBase,rockUV).rgb*mix(vec3(.97,.87,.7),vec3(.35,.41,.33),clouds(p*.11));
+     stone=(stone*1.94+vec3(.08,.08,.074))*(.6+.71*grain+.27*noise(rockUV*vec2(5.,36.)));
+     col=mix(col,stone,rockK);
+     col*=.66+.51*clouds(p*.038);
+    }
     if(coord.y>275.){
      float ridge=clouds(p*.0027)+.25*noise(p*.048);
      float white=smoothstep(lineH-80.,lineH+115.,coord.y+170.*(ridge-.63))*smoothstep(0.,32.,snow);
@@ -138,7 +154,7 @@ function daylight(scene,renderer,camera,maps){
   float river=1.-pondMask;
   vec3 v=normalize(cameraPosition-point);
   float dist=length(cameraPosition-point);
-  float dt=tick*(.14+.51*river);vec2 q=p-wind*tick*.055-vec2(dt,-dt*.15);
+  float dt=tick*(.14+.51*river);vec2 q=p-wind*tick*.055-(p.y>9000.?vec2(.12*dt,-1.7*dt):vec2(dt,-dt*.15));
   float wave=sin(q.y*13.+noise(q*1.2)*8.)*.31+noise(q*8.+dt)*.47+noise(q*3.)+.17*noise(q*26.);
   vec2 ripple=vec2(0.);
   for(int i=0;i<10;i++){
@@ -186,7 +202,7 @@ function update(S){
    goldLeaf:p.gold,litter:p.litter,petals:p.petals,peony:p.peony,reed:p.reed,maple:p.maple,redLeaf:p.red}
   for(const name in values)U[name].value=values[name]
   U.eq.value.fromArray(rotation.flat())
-  S.sky.stars.forEach((star,i)=>U.starsDir.value[i].copy(star.dir))
+  dots.visible=S.sky.daylight<.4
   U.sunDir.value.copy(sun.dir);U.moonDir.value.copy(moon.dir)
   U.wind.value.set(Math.cos(a.angle*D),Math.sin(a.angle*D)).multiplyScalar(a.wind)
   const civil=Pond.smooth(-7,0,sun.alt)
@@ -199,18 +215,18 @@ function update(S){
   key.color.set(0xff8040).lerp(new C(0xffedcf),1-g).lerp(new C(0xb3c9ff),1-civil)
   key.intensity=(1-a.cloud*.85)*sun.visible*Pond.smooth(-1,6,sun.alt)*3.55+.47*lunar
   hemi.intensity=(.34+.35*lunar+1.59*k)*(1-.36*fog)+1.2*flash
-  key.target.position.copy(camera.position);key.target.position.y=129
+  key.target.position.copy(camera.position);key.target.position.y=camera.position.z>850?Math.max(129,camera.position.y-1.6):129
   // Move the shadow camera via the zenith while the direct beams are faint.
   const axis=moon.dir.clone().lerp(sun.dir,civil)
   axis.y=Math.max(.045,axis.y+2*civil*(1-civil))
   key.position.copy(key.target.position).addScaledVector(axis.normalize(),64)
-  clip.constant=-S.water.level+.01
+  clip.constant=-S.water.level+.01-(camera.position.z>9200?22.5:0)
  }
 
  function draw(lake,refresh){
   if(refresh){
    renderer.shadowMap.needsUpdate=true
-   mirror.copy(camera);mirror.position.y=255+2*U.level.value-camera.position.y
+   mirror.copy(camera);mirror.position.y=-2*clip.constant+.02-camera.position.y
    const dir=camera.getWorldDirection(new V());dir.y*=-1
    mirror.up.set(0,-1,0);mirror.lookAt(mirror.position.clone().add(dir));mirror.updateMatrixWorld()
    U.vp.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)

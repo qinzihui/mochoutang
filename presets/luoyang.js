@@ -21,6 +21,19 @@ const trajectories={
 }
 
 const presets={
+ 'dufu-longmen':{id:'dufu-longmen',title:'游龙门奉先寺',author:'杜甫',era:'开元年间',date:'0736-09-29',time:'17:32:00',
+  lines:['已从招提游','更宿招提境','阴壑生虚籁','月林散清影','天阙象纬逼','云卧衣裳冷','欲觉闻晨钟','令人发深省'],
+  spawn:16,weather:'晴',air:{cloud:.17,vis:86,wind:.83},astronomy:null,phenology:'秋林 · 月夜',landmarks:[12,13,15,16,19,18,17],
+  resources:['gorge','shrine','monastery'],note:'以开元年间一个近满月的秋夜推演，非作诗确日。西山大像龛以南约一公里另建寺院，僧舍、钟楼、院落及路径为推拟。',
+  marks:[0,15,30,45,60,75,90,105,120],targetFrame:'world',origin:'world',durationHours:13.45,
+  shots:[[15,[1300,180,12473],[1290,176,12479],[1264,12480,183],54],
+   [30,[1070,169.8,13552],[1070,169.8,13516],[1070,13446,174],63],
+   [45,[1380,167,12200],[1375,159,12360],[1510,12570,163],55],
+   [60,[1040,170,13508],[1047,169.8,13506],[1095,13520,181],64],
+   [75,[1340,186,12640],[1350,189,12620],[1550,11800,455],79],
+   [90,[1030,169.42,13485],[1031,169.37,13485],[1080,13485,171],64],
+   [105,[1031,169.37,13485],[1036,169.97,13485],[1098,13493,171],64],
+   [120,[1083,169.8,13503],[1089,170.4,13498],[1098,13493,172],60]]},
  meng:{id:'meng',title:'洛桥晚望',author:'孟郊',era:'元和初年',date:'0807-01-02',time:'19:21:00',
   lines:['天津桥下冰初结','洛阳陌上人行绝','榆柳萧疏楼阁闲','月明直见嵩山雪'],
   marks:[0,30,60,90,120],targetFrame:'world',spawn:8,heading:[115.36,-2],weather:'晴',air:{humidity:32,vis:205},memory:{snow:2,peak:42,ice:.51,heat:-3},astronomy:null,
@@ -32,7 +45,6 @@ const presets={
   marks:[0,10,20,31,40,60,80,105,120],spawn:1,heading:null,phenology:'柳暗 · 花落',astronomy:null,landmarks:[1,2,3,4],resources:[],note:'以晚唐春日推演词中景物，非确切创作年月。'}
 }
 const planned=[
- {id:'dufu-longmen',title:'游龙门奉先寺',author:'杜甫',region:'longmen'},
  {id:'bai-shangyang',title:'上阳白发人',author:'白居易',region:'shangyang-palace'},
  {id:'dumu-jingu',title:'金谷园',author:'杜牧',region:'jingu'},
  {id:'liu-peony',title:'赏牡丹',author:'刘禹锡',region:'peony-garden'}

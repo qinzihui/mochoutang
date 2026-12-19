@@ -18,3 +18,11 @@
 下载两款石块的 glTF 及对应外部二进制数据，存为 rock_07.gltf、rock_07.bin、rock_09.gltf、rock_09.bin。执行 `node tests/pack-rocks.cjs 素材目录` 生成自包含 GLB，嵌入 engine/rocks.js。仅保留位置和索引，运行时重算法线、简化远景并实例化。解码器只读本项目已知布局，不用于任意或不受信任的模型。
 
 柳树、桥梁和楼阁继续沿用项目坐标及程序化几何。建筑构件是美术推演。地理数据和字体授权见 [项目说明](魏王堤验收.md) 与 [字体许可](OFL.txt)。
+
+## 龙门区域
+
+- 卢舍那主尊、弟子、菩萨、背光、莲座和崖面均由本项目的参数曲面生成。造像代码位于 worlds/tang-luoyang/regions/longmen/carving.js 与 relief.js。造像网格没有照片 UV。表面使用上文石材资源及程序化风化着色。独立 GLB 导出只包含主尊与莲台的网格、法线和纯色材质，无图片。
+- 形体参考 [Gary Todd 的龙门照片](https://commons.wikimedia.org/wiki/File:Ancient_Buddhist_Grottoes_at_Longmen-_Fengxian_Temple,_Vairocana_Buddha.jpg) 和 [A1AA1A 拍摄的全景](https://commons.wikimedia.org/wiki/File:龙门-Buddha.jpg)。照片未随项目分发。造像为艺术推演，头部、手部、服饰和细部缺失处均有重构。
+- 区位参考 [龙门石窟世界遗产资料](https://whc.unesco.org/document/217568) 和 [奉先寺遗址考古报道](https://hn.cnr.cn/whly/20201021/t20201021_525303966.shtml)。沿用全城统一高程数据，局部塑造了崖面、河床、台地和驿路。寺院上部结构、钟楼、寝具和道路走向属设计推测。
+- 星表来自 [d3-celestial 的 stars.6.json](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json)，作者 Olaf Frohn，详见 [许可](engine/astronomy/d3-celestial-LICENSE.txt)。按赤经、赤纬、视星等、色指数压缩排列，角度单位为万分之一度。星名取 [二十八宿距星对照表](https://zh.wikipedia.org/wiki/距星)，采用其中一套代表星。按 J2000 方向变换，未逐星回推自行。银河光带为着色器估计。
+- 松树枝干、针叶、山门、佛殿、钟楼、铜钟和合成钟声均由代码生成。

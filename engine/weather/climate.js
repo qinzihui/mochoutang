@@ -42,6 +42,11 @@ const Climate=(()=>{
     add('多云',blend*(1-wet)*cloudy)
     add('薄雾',blend*(1-cloudy)*mist)
     add('晴',blend*(1-cloudy)*(1-mist))
+    const p=S.view.point
+    const valley=smooth(10600,11800,p.z)*smooth(15100,13800,p.z)*smooth(1500,180,Math.abs(p.x-Longmen.yi(p.z)))
+    const coldAir=valley*smooth(7,1,Math.abs(hour-4))*smooth(350,169,p.y)
+    air.temp-=coldAir*2.6;air.humidity=Math.min(100,air.humidity+coldAir*13)
+    air.fog+=coldAir*14;air.vis*=1-.26*coldAir
    }
    return Object.assign(air,S.manual)
  }

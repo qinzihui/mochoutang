@@ -126,12 +126,13 @@ THE SOFTWARE.
 <canvas id="view" aria-label="唐代洛阳 · 天津桥与魏王堤，拖动环顾"></canvas><link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/world.css">
 <div id="wait">正在铺展洛阳山河…</div>
-<main id="hud">
+<div id="shut"></div><main id="hud">
+<button class="glass" id="lodge" hidden>夜宿 · 晨钟</button>
 <header>
  <div class="glass place"><b>洛</b><button id="place" title="地图"></button><span id="date"></span><button id="time"></button><span id="term"></span><span id="sky"></span></div>
  <nav class="glass"><button id="poems">诗境</button><button id="map" title="地图 M">地图</button><button id="peaks">望雪</button><button id="more">仪表盘</button><button id="hide" title="隐藏 H" aria-label="隐藏界面">⛶</button></nav>
 </header>
-<div id="freeFlag" hidden>自由模拟</div><div id="tags"></div><div id="line"></div>
+<div id="freeFlag" hidden>自由模拟</div><button class="glass" hidden id="trip"></button><div id="starNames"></div><div id="tags"></div><div id="line"></div>
 <div class="glass tools">
  <button id="walkToBridge"></button><button id="ride">上马</button><button id="mode">第一人称</button><button id="photo">摄影</button>
 </div>
@@ -165,7 +166,7 @@ THE SOFTWARE.
  <details><summary>04　天文与观测</summary>
  <div class="row"><button id="real">真实地理</button><button id="art">诗意还原</button></div>
  <div class="row"><button id="natural">真实天文</button><button id="free">自由模拟</button></div>
- <p id="events"></p><label>恒星<select id="star"></select><button id="starAim">对准</button></label><p id="starAngle"></p><div id="celestial"></div>
+ <p id="events"></p><label>恒星<select id="star"></select><button id="starAim">对准</button></label><div id="mansions"></div><p id="starAngle"></p><div id="celestial"></div>
  <div class="row"><button id="sun">对准太阳</button><button id="moon">对准月亮</button></div>
  <div class="row"><button id="peak0">少室山</button><button id="peak1">太室山</button><button id="scope">望远镜</button></div>
  <div class="row"><button id="profile">地形剖面</button><button id="reverse">嵩山回望</button></div>
@@ -179,11 +180,17 @@ THE SOFTWARE.
 <path stroke="#e3c787" stroke-width="6" d="M45 46V106M45 99Q148 102 290 75" fill="none"/>
 <g fill="currentColor" font-size="12"><text x="35" y="33">宫城</text><text x="12" y="122">天津桥</text><text x="119" y="72">洛 水　→</text><text x="195" y="87">魏王堤</text><text x="128" y="119">魏 王 池</text><text x="87" y="167">尚善坊</text><text x="199" y="159">旌善坊</text><text x="259" y="18">北 ↑</text></g>
 <circle id="here" r="4" fill="#bf4733" stroke="white"/></svg>
- <p id="coord"></p><div id="stops"></div>
+ <p id="coord"></p><div class="row"><button id="south">骑往龙门</button><select aria-label="赶路倍率" id="pace"><option value="1">常速</option><option value="4">赶路 4×</option><option value="12">赶路 12×</option></select></div><p id="journey"></p>
+ <svg id="pilgrimMap" aria-label="南行里程示意" viewBox="0 0 305 78">
+ <path d="M12 38 H290" stroke="#bea16c"/><path d="M205 17 Q235 29 305 10" stroke="#79a6b9" fill="none" stroke-width="5"/>
+ <g fill="currentColor" font-size="11"><text x="3" y="25">魏王堤</text><text x="68" y="62">定鼎门</text><text x="183" y="63">伊阙</text><text x="220" y="33">大像龛</text><text x="260" y="63">奉先寺</text></g>
+ <circle id="waymark" cx="12" cy="38" r="5" fill="#f1d493"/></svg><div id="stops"></div>
  <p>选择地点保留时间与气候。沿堤随行可往返天津桥，移动可接管。示意图未按比例。</p>
  <div id="geography"></div>
  </details>
  <details><summary>06　移动与视角</summary>
+ <div id="guest" hidden><p id="chime"></p><div class="row"><button id="sit">静坐</button><button id="lie">卧听</button><button id="ring">试鸣钟</button></div>
+ <div class="row"><button id="sleep">睡到晨钟</button><button id="dawn">等到日出</button><button id="stand">起身</button></div></div>
  <div class="row"><button id="wander">信马闲行</button><button id="lead">牵马</button><button id="low">蹲下</button></div>
  <div class="row"><button id="fly">自由飞行</button><button id="high">高空俯瞰</button><button id="wide">退出望远</button></div>
  <div id="lens"></div><div id="position"></div>
@@ -216,17 +223,22 @@ THE SOFTWARE.
 </aside></main>
 <script src="engine/three.r160.js"></script>
 <script src="worlds/tang-luoyang/height.js"></script>
+<script src="worlds/tang-luoyang/regions/longmen/land.js"></script>
+<script src="worlds/tang-luoyang/regions/longmen/tiles.js"></script>
 <script src="worlds/tang-luoyang/base.js"></script>
 <script src="engine/noise.js"></script>
 <script src="worlds/tang-luoyang/pond.js"></script>
 <script src="engine/surfaces.js"></script>
 <script src="engine/surface-library.js"></script>
 <script src="engine/atmosphere.js"></script>
+<script src="engine/astronomy/catalog.js"></script>
+<script src="engine/astronomy/firmament.js"></script>
 <script src="engine/daylight.js"></script>
 
 <script src="engine/shoreline.js"></script>
 <script src="engine/grove.js"></script>
 <script src="engine/animals.js"></script>
+<script src="engine/controls/lodging.js"></script>
 <script src="engine/sound.js"></script>
 <script src="engine/astronomy/astronomy.browser.min.js"></script>
 <script src="engine/astronomy/sky.js"></script>
