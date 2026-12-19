@@ -115,15 +115,15 @@ Longmen.shrine=({group,light})=>{
  // Niche wall, rock strata and projecting shoulders of the cliff.
  function rock(x,y){return .31*sin(x*1.3+sin(y*.78))+.24*cos(x*.84-y*.57)+.12*sin(x*3+y*2)+.09*cos(x*7-y*3.6)+.073*sin(y*4+x*.7)}
  surface(191,121,(u,v)=>{
-  const x=(u-.5)*54,y=v*32-1,r=rock(x,y)
+  const x=(u-.5)*54,y=v*(32+sin(x*.61)+2*sin(x*.4))-1,r=rock(x,y)
   const wings=Pond.smooth(11,20,abs(x)),over=Pond.smooth(18,22,y)
-  const z=-2.74+wings*8.2+over*3.3+r*(.26+wings*.58+over*.41)
-  return [x,y,z,.42+.146*r+.082*sin(x*5)+.06*over]
+  const z=-2.74+wings*8.2+over*3.3+r*(.26+wings*.58+over*.41)-14*Pond.smooth(23,29,y)-13*Pond.smooth(18,27,abs(x))
+  return [x,y,z,.49+.146*r+.042*sin(x*5)+.25*over+.13*wings]
  })
  for(let s of [-1,1]){
   surface(90,92,(u,v)=>{
-   const z=u*19-1,y=v*22,r=rock(z,y)
-   return [s*(15.34+1.5*sin(3*u)+.61*r),y,z,.56+.18*r]
+   const z=u*19-1,y=v*(23+2*sin(z*.52)),r=rock(z,y)
+   return [s*(15.34+1.5*sin(3*u)+.61*r+11*Pond.smooth(15,22,y)+6*Pond.smooth(12,18,z)),y,z,.56+.18*r]
   })
  }
  // Circular nimbus in low relief. Concentric lotus leaves and flame tips.

@@ -93,6 +93,8 @@ Longmen.forest=(root,light,seed)=>{
  function plant(trees){
   const groups=new Map()
   for(const tree of trees){
+   if(!Longmen.dry(...tree))continue
+   if(tree[1]>9000&&Math.abs(ground(tree[0]+3,tree[1])-ground(tree[0]-3,tree[1]))>4.8)continue
    const [x,z]=tree,k=cell,key=[Math.floor(x/k),Math.floor(z/k)].join()
    if(!groups.has(key))groups.set(key,[])
    groups.get(key).push(tree)
@@ -100,7 +102,7 @@ Longmen.forest=(root,light,seed)=>{
   const obj=new T.Object3D()
   for(const [key,list] of groups){
    const mats=list.map(([x,z,h])=>{
-    obj.position.set(x,ground(x,z),z);obj.rotation.y=rand()*6.283;obj.scale.setScalar(h);obj.updateMatrix()
+    obj.position.set(x,ground(x,z)-.035*h,z);obj.rotation.y=rand()*6.283;obj.scale.setScalar(h);obj.updateMatrix()
     return obj.matrix.clone()
    })
    const pair=models[Math.floor(rand()*3)].map((model,i)=>model.map((geo,j)=>{

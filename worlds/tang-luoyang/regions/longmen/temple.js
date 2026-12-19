@@ -19,7 +19,8 @@ Longmen.monastery=({group,light})=>{
   const rope=new T.Mesh(new T.CylinderGeometry(.026,.026,2.1,6),bronze)
   rope.position.set(0,-1.05,z);mallet.add(rope)
  }
- build(precinct,light.city,{construct({set,flush,box,beam,roof,rand}){
+ build(precinct,light.city,{construct(kit){
+  const {set,flush,box,beam,roof,quad,rand}=kit,{hip,dou}=Longmen.timber(kit)
   function label(name,x,z,h){flush();set(name,x,z,h,168)}
   function bracket(x,y,z,k=1){
    for(let i=0;i<3;i++){
@@ -31,11 +32,11 @@ Longmen.monastery=({group,light})=>{
     }
    }
   }
-  function column(x,y,z,h,r){
+  function column(x,y,z,h,r,full=false){
    box(x,y,z,r*3,.16,r*3,0)
    beam([x,y+.14,z],[x,y+.35,z],1.45*r,1.19*r,0,12,1.3)
-   beam([x,y+.31,z],[x,y+h,z],r,.82*r,6,12,.86)
-   bracket(x,y+h-.8,z,r/.32)
+   beam([x,y+.31,z],[x,y+h,z],r,.86*r,6,14,.68)
+   if(!full)bracket(x,y+h-.8,z,r/.32)
   }
   function lightBox(x,y,z,size=.86){
    const r=.29*size
@@ -51,18 +52,27 @@ Longmen.monastery=({group,light})=>{
   }
   function frame(name,x,z,y,w,d,h,n,cover=true){
    label(name,x,z,y+h+4)
+   const main=name==="奉先寺正殿",grand=main||name==="山门",e=main?1.22:.81
    for(let s of [-1,1]){
-    for(let i=0;i<=n;i++)column(x-w/2+i*w/n,y,z+s*d/2,h,h*.057)
+    for(let i=0;i<=n;i++){
+     const u=x-w/2+i*w/n,v=z+s*d/2
+     column(u,y,v,h,h*.061,grand)
+     if(grand){
+      dou(u,y+h-1.25*e,v,s,e)
+      if(i<n)dou(u+w/n/2,y+h-1.03*e,v,s,e*.849)
+     }
+    }
     for(let j=1;j<4;j++)if(name!=="僧舍"||j!==2)column(x+s*w/2,y,z+d*(j/4-.5),h,h*.057)
     box(x,y+h-.62,z+s*d/2,w+.94,.36,.43,6)
     box(x,y+h-.62,z+(d/2+.25)*s,w+.94,.082,.06,8)
     box(x+s*w/2,y+h-.5,z,.43,.3,d,7)
-    box(x,y+h-.08,z+s*(d/2+.43),w+2,.3,.4,7)
-    for(let i=1;i<n;i+=2)lightBox(x-w/2+w*i/n,y+h-1.38,z+s*(d/2+.96),h*.18)
+    box(x,y+h-.08,z+s*(d/2+.43),w+2,.3,.4,3)
+    if(grand)box(x,y+h+.13,z+s*(d/2+2.1*e),w+3.3*e,.3,.35,3,1.27)
+    if(!grand)for(let i=1;i<n;i+=2)lightBox(x-w/2+w*i/n,y+h-1.38,z+s*(d/2+.96),h*.18)
    }
    box(x,y+h,z,w+2.8,.38,d+2.4,3,1.36)
    for(let i=0;i<=n;i++)box(x-w/2+w*i/n,y+h-.41,z,.35,.49,d+1.7,6)
-   if(cover)roof(x,y+h+.35,z,w+5.5,d+5.4,h*.76,true,1.24)
+   if(cover)hip(x,y+h+(main?.5:.37),z,w+(main?9.8:6.1),d+(main?9.6:5.8),main?7.26:h*.88,main)
   }
   function screen(x,y,z,w,h,turn=false){
    const bar=(u,b,W,H,D,m,k=1)=>box(x+(turn?0:u),y+b,z+(turn?u:0),turn?D:W,H,turn?W:D,m,k)
@@ -75,8 +85,15 @@ Longmen.monastery=({group,light})=>{
   label('院落',1070,13475,168.1)
   for(let x=-4;x<=4;x++)for(let i=0;i<95;i++)
    box(1070+1.32*x,168.017,13461.98+i*.969,1.306,.075,.957,0,.74+rand()*.29)
-  for(let j=-8;j<9;j++)for(let i=-38;i<=38;i++)
-   box(1070+1.26*i,168.009,13479+j*.96,1.24,.042,.945,0,.72+rand()*.3)
+  for(let j=-3;j<=3;j++)for(let i=-38;i<=38;i++)
+   if(Math.abs(i)>4)box(1070+1.26*i,168.009,13479+j*.96,1.24,.042,.945,0,.72+rand()*.3)
+  for(let s of [-1,1]){
+   const x=1070+s*6.06
+   box(x,168.01,13490,.27,.129,56,0,1.14)
+   box(1070+s*27.8,168.01,13475.43,43,.087,.29,0,1.16)
+   box(1070+s*27.8,168.01,13482.58,43,.087,.29,0,1.16)
+   for(let i=0;i<6;i++)box(x+s*.11,168.01,13462+i*.84,.49,.19,.77,0)
+  }
   box(1070,167.73,13446,50,1.47,26,0)
   box(1070,169,13446,50.8,.22,26.6,0,1.33)
   for(let j=0;j<7;j++)box(1070,168,13461.8-.43*j,12,(j+1)*.174,.5,0,.96)
@@ -89,46 +106,50 @@ Longmen.monastery=({group,light})=>{
     if(j<8)box(u+side*1.14,169.97,13458,2.31,.17,.17,0,1.24)
    }
   }
-  frame('奉先寺正殿',1070,13446,169.22,42,20,6.55,9)
-  for(let i=-5;i<=5;i++){
-   if(i)screen(1070+i*3.55,169.22,13454,3.55,6)
-   screen(1070+i*3.55,169.22,13438,3.55,6)
+  // Seven bays, deep front porch, raised sill walls and timber doors.
+  frame('奉先寺正殿',1070,13446,169.22,36.4,18,7.1,7)
+  for(let s of [-1,1]){
+   const z=13446+s*7.84
+   for(let j=-3;j<=3;j++){
+    const x=1070+j*5.2
+    box(x,174.23,z,5.23,1.78,.41,1,.91)
+    for(let i=0;i<8;i++)box(x-2.29+i*.66,174.31,z+.21*s,.113,1.48,.23,3)
+    for(let h of [174.22,175.72])box(x,h,z+s*.26,5.21,.24,.27,3,1.22)
+    if(Math.abs(j)>1){
+     box(x,169.22,z,5.23,1.53,.51,1,.97)
+     for(let i=0;i<8;i++)box(x,169.22+i*.19,z+.26*s,5.19,.17,.06,0,1.29)
+     screen(x,169.92,z,5.21,4.73)
+    }else if(j!==0||s<0){
+     for(let k=0;k<14;k++)box(x-2.4+k*.37,169.22,z,.364,5.14,.24,6,.42+rand()*.21)
+     for(let t of [-1,1]){
+      for(let h of [169.55,173.95])box(x+t*1.31,h,z+.17*s,2.46,.21,.14,3,1.31)
+      for(let a=0;a<5;a++)for(let b=0;b<5;b++)beam([x+t*(.29+a*.49),170+b*.83,z+s*.12],[x+t*(.29+a*.49),170+b*.83,z+s*.21],.055,.033,8,6,.7)
+     }
+    }else{
+     for(let t of [-1,1])for(let a=0;a<9;a++)box(x+t*2.4,169.22,z-.16-a*.263,.22,5.12,.26,6,.6)
+    }
+   }
+   for(let i=-3.5;i<=3.5;i++)box(1070+i*5.2,169.22,z,.27,6.59,.64,3)
+   const u=1070+s*18.18
+   box(u,169.22,13446,.42,6.86,15.77,1)
+   box(u,169.22,13446,.45,1.37,15.77,0)
+   box(u,170.59,13446,.44,3.76,15.77,6,.72)
+   for(let j=0;j<4;j++){
+    const y=168.17+j*.255
+    box(1070+s*15.9,y,13459.02,19.1,.242,.12,0,.97+j*.09)
+   }
+   for(let i=0;i<4;i++)box(1070,168.05+.22*i,13459.39,12,.14,.2,0)
   }
-  for(let s of [-1,1])box(1070+s*19.5,169.22,13446,.3,6.1,16,1)
   box(1070,169.22,13441,12,1.1,4,3)
   box(1070,170.25,13441,12.3,.13,4.2,8)
   for(let i of [-4,-2,0,2,4]){
    box(1070+i,170.39,13442.7,.16,.55,.16,8)
    beam([1070+i,170.94,13442.7],[1070+i,171.13,13442.7],.072,.006,9,8,4)
   }
-  // Golden votive plaques and central lotus mandorla.
-  for(let i=-2;i<=2;i++){
-   const x=1070+i*2.55,y=172.6-Math.abs(i)*.28,z=13440.5
-   for(let j=0;j<28;j++){
-    const q=j*.2244
-    beam([x+.55*Math.sin(q),y+.83*Math.cos(q),z],[x+.98*Math.sin(q),y+1.42*Math.cos(q),z-.15],.079,.018,8,5)
-   }
-   for(let [a,b,r,t] of [[-1.86,-1.49,.94,.73],[-1.49,-.57,.73,.44],[-.57,-.13,.44,.59],[-.13,.17,.59,.16],[.17,.38,.2,.3],[.38,.73,.3,.27],[.73,.91,.27,.07]])
-    beam([x,y+a,z+.1],[x,y+b,z+.1],r,t,8,18)
-  }
-  // Pierced eave panels, brass bosses and hanging temple streamers.
-  for(let side of [-1,1]){
-   for(let i=0;i<4;i++){
-    const x=1070+side*(i+1)*4.66
-    box(x,174.51,13456.44,3.68,.36,.15,7,1.42)
-    for(let j=-5;j<=5;j++)box(x+j*.32,174.62,13456.55,.16,.13,.11,8,1.31)
-   }
-   const x=1070+side*4.24
-   beam([x,169.24,13457.3],[x,174.97,13457.3],.058,.043,3)
-   box(x,174.57,13457.3,1.12,.084,.12,8)
-   box(x,171.02,13457.39,.84,3.55,.046,7,1.3)
-   for(const d of [-1,1])box(x+d*.36,171,13457.42,.043,3.56,.031,8)
-   for(let j=0;j<6;j++)box(x-.3+j*.12,170.46+.14*Math.sin(j*2),13457.4,.075,.86,.04,8)
-   for(let j=0;j<3;j++)for(let d of [-1,1]){
-    let b=171.34+j*1.04
-    beam([x,b,13457.47],[x+.235*d,b+.36,13457.47],.031,.028,8)
-    beam([x+.235*d,b+.36,13457.47],[x,b+.72,13457.47],.028,.031,8)
-   }
+  // Continuous mouldings beneath the eave line.
+  for(const s of [-1,1]){
+   for(const y of [174.66,174.94])box(1070,y,13446+s*9.19,36.98,.095,.22,3,1.45)
+   for(let i=-3;i<=3;i++)box(1070+i*5.2,175.02,13446+s*9,4.91,.79,.35,1,.74)
   }
   frame('山门',1070,13528,168.09,19.8,7,5,3)
   for(let s of [-1,1]){
@@ -141,11 +162,25 @@ Longmen.monastery=({group,light})=>{
    roof(1070+s*30.3,170.5,13528,41.2,1.53,.5)
    box(1070+s*51,167.7,13473,.59,2.96,110,1)
    box(1070+s*51,170.6,13473,1.31,.38,110,2)
-   for(let z of [13433,13511]){
+   for(let z of [13436,13509]){
     for(let k=-2;k<=2;k++)column(1070+s*46,168,z+k*5,3.26,.17)
-    box(1070+s*48,171.28,z,6,.33,25,2)
+    for(let k=-13;k<13;k++){
+     const x=1070+s*48
+     for(let d of [-1,1]){
+      quad([x,173,z+k],[x,173,z+k+1],[x+d*3.91,171.51,z+k+1],[x+d*3.91,171.51,z+k],2)
+      for(let a=0;a<3;a++)beam([x,173,z+k+a/3],[x+d*3.91,171.51,z+k+a/3],.066,.068,2,5,1.3)
+     }
+    }
+    box(1070+s*48,171.26,z,6,.3,26,3)
+    box(1070+s*48,172.96,z,.38,.3,26.4,2)
     box(1070+s*48,168,z,6,.17,25,0)
    }
+  }
+  for(const s of [-1,1]){
+   frame('配殿',1070+s*34,13446,168.46,12.6,8.55,4.6,3)
+   box(1070+s*34,167.99,13446,15.91,.47,11.16,0)
+   box(1070+s*34,168.46,13446,11.55,4.58,6.69,1,.77)
+   for(let i=-1;i<=1;i++)screen(1070+s*34+3.75*i,168.46,13449.39,3.6,4.3)
   }
   box(1070,167.5,13418,103,3.5,.56,1);roof(1070,171,13418,104,1.5,.48)
   frame('晨钟',1098,13493,168.1,8,8,5.33,1)
@@ -163,7 +198,11 @@ Longmen.monastery=({group,light})=>{
   box(1031,168.8,13485,3.75,.083,2.33,1,.79)
   box(1029.62,168.9,13485,.55,.18,1.37,1,.6)
   lightBox(1033,170.44,13482,.63)
-  for(let z of [13465,13474,13487,13500,13514,13534,13545])for(let s of [-1,1]){
+  for(const [y,z,k] of [[175.71,13457.4,4.25],[172.69,13533.08,3.52]]){
+   box(1070,y,z-.12,k+.28,.12,.29,3)
+   for(let s of [-1,1])box(1070+s*k*.37,y-.56,z-.27,.124,1.55,.24,3)
+  }
+  for(let z of [13468,13492,13514,13540])for(let s of [-1,1]){
    let x=1070+s*6.7
    box(x,167.97,z,.87,.32,.87,0);box(x,168.27,z,.32,.92,.32,0)
    box(x,169.16,z,.79,.13,.79,0);box(x,169.28,z,.43,.6,.43,9,.74)
@@ -180,6 +219,7 @@ Longmen.monastery=({group,light})=>{
   turn([[.105,0],[.079,.29],[.148,.91],[.06,1.06]],1070+.67*Math.cos(a),168.1,13466+.67*Math.sin(a))
  }
  for(let j=0;j<9;j++)turn([[.013,0],[.012,.97+.14*Math.cos(j*3)]],1069.8+.05*j,169.22,13466+.07*Math.cos(j))
+ const garden=Longmen.garden({precinct,turn,bronze,lanterns,light})
  const lamps=Array.from({length:4},()=>{const l=new T.PointLight(0xff993e,0,8,1.7);precinct.add(l);return l})
  const forest=Longmen.forest(group,light,413)
  for(let i=0;i<1160;i++){
@@ -188,10 +228,11 @@ Longmen.monastery=({group,light})=>{
   if(z<13354&&x>1100)continue
   trees.push([x,z,6+forest.rand()*12])
  }
- for(const [x,z,h] of [[1053,13471,14],[1088,13468,12],[1051,13496,17],[1046,13513,13],[1056,13519,11],[1085,13513,16],[1093,13519,13],[1091,13477,12],[1043,13467,17],[1083,13492,10],[1054,13484,12],[1042,13494,12],[1033,13508,15]])trees.push([x,z,h])
+ for(const [x,z,h] of [[1050,13470,17],[1088,13468,15],[1051,13496,17],[1046,13513,13],[1056,13519,11],[1085,13513,16],[1093,13519,13],[1094,13471,11],[1040,13469,17],[1083,13492,13],[1057,13485,13],[1042,13494,12],[1033,13508,15]])trees.push([x,z,h])
  forest.plant(trees)
  return {update(cam,S){
   precinct.visible=S.city
+  garden.update(cam,S)
   const t=S.bellAge??20
   bell.rotation.z=t<12?.034*Math.sin(12*t)*Math.exp(-t*.37):0
   mallet.rotation.x=t<10?.26*Math.cos(t*3.3)*Math.exp(-t*.41):0
@@ -202,5 +243,5 @@ Longmen.monastery=({group,light})=>{
    lamps.forEach((l,i)=>{l.position.copy(lanterns[i]);l.intensity=(1-S.sky.daylight)*S.lamps*.078*(1+.047*Math.sin(12*S.clock+i))})
   }
   forest.update(cam,S)
- },dispose:forest.dispose}
+ },dispose(){forest.dispose();garden.dispose()}}
 }

@@ -26,3 +26,10 @@
 - 区位参考 [龙门石窟世界遗产资料](https://whc.unesco.org/document/217568) 和 [奉先寺遗址考古报道](https://hn.cnr.cn/whly/20201021/t20201021_525303966.shtml)。沿用全城统一高程数据，局部塑造了崖面、河床、台地和驿路。寺院上部结构、钟楼、寝具和道路走向属设计推测。
 - 星表来自 [d3-celestial 的 stars.6.json](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json)，作者 Olaf Frohn，详见 [许可](engine/astronomy/d3-celestial-LICENSE.txt)。按赤经、赤纬、视星等、色指数压缩排列，角度单位为万分之一度。星名取 [二十八宿距星对照表](https://zh.wikipedia.org/wiki/距星)，采用其中一套代表星。按 J2000 方向变换，未逐星回推自行。银河光带为着色器估计。
 - 松树枝干、针叶、山门、佛殿、钟楼、铜钟和合成钟声均由代码生成。
+
+### 西山窟龛、河岸和寺院修订
+
+- 崖面增加 [Rock Face 03](https://polyhaven.com/a/rock_face_03)，Dario Barresi 摄影，Rico Cilliers 处理，遵循 [Poly Haven CC0 许可](https://polyhaven.com/license)。将 1K JPG 的 diff、nor_gl、arm、disp 四个通道放在同一目录，文件名使用原始 rock_face_03_通道_1k.jpg。运行 `node tests/pack-cliff.cjs 素材目录`，打包为 limestone.js。只在西山附近加载。
+- 形体与岩面明暗参照 [Gary Todd 拍摄的宾阳中洞外部](https://commons.wikimedia.org/wiki/File:Ancient_Buddhist_Grottoes_at_Longmen-_Middle_Binyang_Cave_Exterior.jpg)。窟龛是西山段示意性重建，分布、尺寸、数量及造像组合未按洞窟编号复测。每个龛的拱顶、龛壁、下沿和岩壁共用连续曲面。
+- 木构形制参考 [Patrick20242023 拍摄的佛光寺东大殿](https://commons.wikimedia.org/wiki/File:佛光寺东大殿左侧面.jpg)，取深出檐、斗拱层次及木色的视觉依据。佛光寺位于五台山，奉先寺本身的唐代格局仍按推测表现。两张参考照片均未作为纹理分发。
+- 伊河按现有 DEM 低地插值延伸，远离龙门处为示意水系。上下游走向、河床、宽度和水位是便于连续漫游的近似值，不能用于考据唐代河道。水面按地形数据边界分段，水面和地形使用同一组断面，植树时剔除水道、护岸、马道和陡坡。

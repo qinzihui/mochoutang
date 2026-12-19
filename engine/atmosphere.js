@@ -65,6 +65,10 @@ function atmosphere(renderer,scene,camera,sun,U){
       vec3 air=mix(haze,vec3(.39,.55,.76),.51)*(.14+.83*daylightK);
       air*=.82+.18*rayleigh;
       vec3 sunlight=mix(vec3(1.,.94,.8),vec3(1.,.53,.23),gold)*daylightK;
+      if(origin.z>6000.){
+        float farAir=(1.-exp(-max(0.,dist-200.)*.000117))*smoothstep(6000.,10100.,origin.z);
+        color=mix(color,air,farAir*.82);
+      }
       float lengthM=min(dist,1000.);
       float veil=0.,beam=0.;
       float jitter=hash(floor(gl_FragCoord.xy));

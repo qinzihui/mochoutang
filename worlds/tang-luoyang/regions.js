@@ -19,13 +19,13 @@ function landmarks(){
 }
 class RegionSet {
  constructor(){this.rows=new Map()}
- register(id,{center,radius,create}){
+ register(id,{center,radius,create,distance}){
   if(this.rows.has(id))throw Error('区域重复 '+id)
-  this.rows.set(id,{center,radius,create})
+  this.rows.set(id,{center,radius,create,distance})
  }
  update(camera,state){
   for(const entry of this.rows.values()){
-   let d=entry.center.distanceTo(camera.position)
+   let d=entry.distance?entry.distance(camera.position):entry.center.distanceTo(camera.position)
    if(d<entry.radius&&!entry.live)entry.live=entry.create()
    if(d>entry.radius*1.18&&entry.live){entry.live.dispose();entry.live=null}
    entry.live?.update(camera,state)
@@ -60,8 +60,8 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
    dispose(){alive=false;life.remove(bank);disposeTree(bank)}}
  }})
  const base='worlds/tang-luoyang/regions/longmen/'
- function area(id,x,z,radius,files){
-  regions.register(id,{center:new T.Vector3(x,168,z),radius,create(){
+ function area(id,x,z,radius,files,distance){
+  regions.register(id,{center:new T.Vector3(x,168,z),radius,distance,create(){
    const group=new T.Group();life.add(group)
    let alive=true,api
    Promise.all(files.map(file=>loadRegionScript(base+file+'.js'))).then(()=>{
@@ -77,9 +77,11 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
    }}
   }})
  }
+ area('river',0,0,6500,['river'],p=>Math.abs(Longmen.margin(p.x,p.z))/Math.max(1,Longmen.width(p.z)/130))
  area('southRoad',720,6870,6570,['forest','road'])
  area('gorge',1430,12475,3650,['forest','gorge'])
+ area('caves',1390,11960,2150,['limestone','carving','votive','caves'])
  area('shrine',1264,12480,980,['carving','relief'])
- area('monastery',1070,13476,1790,['forest','temple'])
+ area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','garden'])
  // Register additional regions here. Load large geometry only from create().
 }

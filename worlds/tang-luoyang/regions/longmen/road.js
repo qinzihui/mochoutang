@@ -9,6 +9,7 @@ Longmen.southRoad=({group,light})=>{
     if(z<3900)continue
     if(R()<.34){
      const x1=x+side*(41+R()*56),y=ground(x1,z)
+     if(Longmen.margin(x1,z)<26)continue
      set('南郊村落',x1,z,y+6,y)
      box(x1,y-2,z,13,5.5,8,1,.7);roof(x1,y+3.46,z,15,9.9,2.5)
      box(x1-side*6.51,y,z, .12,2.57,1.76,3)

@@ -65,8 +65,13 @@ function daylight(scene,renderer,camera,maps){
     float i=code.x;
     vec3 tint=i<.5?vec3(.32,.30,.26):i<1.5?vec3(.65,.51,.34):i<2.5?vec3(.087,.09,.097):i<3.5?vec3(.189,.075,.036):i<4.5?vec3(.25,.125,.045):vec3(.102,.078,.047);
     if(i>5.5)tint=i<6.5?vec3(.38,.042,.014):i<7.5?vec3(.031,.142,.132):i<8.5?vec3(.69,.368,.098):vec3(.26,.095,.023);
-    if(i>8.5)totalEmissiveRadiance+=vec3(2.9,.76,.14)*lamps*code.y*(1.-.89*daylightK);
+    if(i>8.5)totalEmissiveRadiance+=vec3(2.9,.76,.14)*lamps*code.y*(1.-.978*daylightK);
     if(abs(i-4.)<.1)totalEmissiveRadiance+=vec3(3.,.97,.22)*lamps*code.y*(1.-smoothstep(.08,.5,daylightK+hash(floor(coord.xz))*.2));
+    if(coord.z>13300.&&coord.z<13600.&&coord.x>970.&&coord.x<1170.){
+     if(abs(i-6.)<.2)tint=vec3(.338,.084,.033);
+     if(abs(i-3.)<.2)tint=vec3(.139,.066,.029);
+     if(abs(i-2.)<.2)tint=vec3(.104,.119,.133);
+    }
     vec3 axes=abs(cross(dFdx(coord),dFdy(coord)));
     vec2 st=(axes.y>max(axes.x,axes.z)?coord.xz:vec2(axes.x>axes.z?coord.z:coord.x,coord.y))*.46;
     Relief detail=sampleRelief(stoneBase,stoneData,st,vec2(0.),0.);
@@ -76,7 +81,7 @@ function daylight(scene,renderer,camera,maps){
     diffuseColor.rgb=tint*code.y*mix(vec3(1.),variation,i<.5?.61:.48)*(.83+.26*noise(coord.xz*3.+coord.y));
    `:`
     vec2 p=coord.xz;float n=clouds(p*.65);float grit=mix(noise(p*66.)+.6*noise(p*22.)+.22*noise(p*181.),.91,smoothstep(2.,17.,distance(cameraPosition,coord)));
-    float road=1.-smoothstep(1.0,1.95,abs(code.y)+n*.94-.45+grit*.17);
+    float road=(1.-smoothstep(1.0,1.95,abs(code.y)+n*.94-.45+grit*.17))*(1.-smoothstep(13540.,13547.,p.y));
     if(coord.y>131.&&p.y>140.&&p.y<10000.){
      float x=p.x-.113054*p.y-smoothstep(4200.,5400.,p.y)*(45.*sin(p.y*.002)+17.*sin(p.y*.004));
      road=max(road,1.-smoothstep(2.7,3.8,abs(x)+n));
@@ -114,7 +119,15 @@ function daylight(scene,renderer,camera,maps){
      col=mix(col,stone,rockK);
      col*=.66+.51*clouds(p*.038);
     }
-    if(coord.y>275.){
+    if(abs(p.x-1070.)<50.&&abs(p.y-13476.)<54.){
+     float bed=smoothstep(5.,9.,abs(p.x-1070.));
+     col=mix(col,vec3(.073,.099,.027)*(.39+1.17*n+.21*grit),bed*.82);
+    }
+    if(p.y>6000.&&p.y<19000.&&p.x<6000.){
+     float k=smoothstep(580.,1900.,distance(p,cameraPosition.xz));
+     col=mix(col,col*vec3(.6,.81,.66),k*.49);
+    }
+    if(coord.y>275. && (coord.x>6000.||coord.y>520.||coord.z<9000.)){
      float ridge=clouds(p*.0027)+.25*noise(p*.048);
      float white=smoothstep(lineH-80.,lineH+115.,coord.y+170.*(ridge-.63))*smoothstep(0.,32.,snow);
      vec3 rock=mix(vec3(.041,.062,.071),vec3(.22,.24,.254),ridge*.72);
@@ -168,6 +181,8 @@ function daylight(scene,renderer,camera,maps){
   vec3 N=normalize(vec3(slopes.x,1.,slopes.y));
   vec2 st=tex.xy/tex.w*.5+.5+slopes*vec2(.26,.39);
   vec3 ref=texture2D(mirrorTex,clamp(st,.001,.999)).rgb;
+  float edge=smoothstep(.37,.5,max(abs(st.x-.5),abs(st.y-.5)));
+  if(abs(point.y-127.5)>.41)ref=mix(ref,haze*.77,max(edge,smoothstep(830.,3100.,dist)));
   float f=.021+.979*pow(1.-max(.0,dot(v,N)),5.);
   float depth=clamp(waterDepth+.07*(noise(p*3.)-.5),.012,3.4);
   vec3 refracted=refract(-v,N,.752);
@@ -215,12 +230,15 @@ function update(S){
   key.color.set(0xff8040).lerp(new C(0xffedcf),1-g).lerp(new C(0xb3c9ff),1-civil)
   key.intensity=(1-a.cloud*.85)*sun.visible*Pond.smooth(-1,6,sun.alt)*3.55+.47*lunar
   hemi.intensity=(.34+.35*lunar+1.59*k)*(1-.36*fog)+1.2*flash
+  const extent=camera.position.z>11000?58:23
+  const frustum=key.shadow.camera
+  if(frustum.right!==extent){Object.assign(frustum,{left:-extent,right:extent,top:extent,bottom:-extent,far:extent+116});frustum.updateProjectionMatrix()}
   key.target.position.copy(camera.position);key.target.position.y=camera.position.z>850?Math.max(129,camera.position.y-1.6):129
   // Move the shadow camera via the zenith while the direct beams are faint.
   const axis=moon.dir.clone().lerp(sun.dir,civil)
   axis.y=Math.max(.045,axis.y+2*civil*(1-civil))
-  key.position.copy(key.target.position).addScaledVector(axis.normalize(),64)
-  clip.constant=-S.water.level+.01-(camera.position.z>9200?22.5:0)
+  key.position.copy(key.target.position).addScaledVector(axis.normalize(),extent+41)
+  clip.constant=.01-S.water.level-(camera.position.z>8050||Math.abs(Longmen.margin(camera.position.x,camera.position.z))<900?Longmen.waterAt(camera.position.z)-127.5:0)
  }
 
  function draw(lake,refresh){
