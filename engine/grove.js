@@ -8,16 +8,17 @@ function grove(scene,light){
  const vertex=`
  attribute vec3 delta;
  attribute vec4 info;
- uniform float spring,tick;
+ uniform float spring,tick,leafPeach,bloom,petals,litter,grass,reed,peony,maple;
  uniform vec2 wind;
  varying vec4 vAttr;
  varying vec3 vCoord;
  `
  const deform=`
  float kind=info.x,phase=info.y;
- float g=smoothstep(.04+.37*phase,.48+.19*phase,spring);
- float flower=smoothstep(.035+.41*phase,.39+.18*phase,spring)*(1.-smoothstep(.68+.17*phase,.87+.13*phase,spring));
- float scale=kind<1.5?1.:kind<2.5?.008+.992*g:kind<3.5?.075+.925*flower:kind<4.5?.52+.58*g:kind>5.5?smoothstep(.4,.66,spring)*(1.-smoothstep(.79,1.,spring)):1.;
+ float growth=kind==7.?leafPeach:kind==8.?reed:kind==9.?peony:kind==10.?maple:kind==11.?1.:kind==4.?grass:spring;
+ float g=smoothstep(phase*.29,.68+.28*phase,growth);
+ float flower=smoothstep(phase*.39,.6+.36*phase,bloom);
+ float scale=kind<1.5?1.:kind==3.?flower:kind==4.?.45+.58*g:kind==5.?1.:kind==6.?max(petals,litter):g;
  vec3 transformed=position+delta*scale;
  float gust=dot(position.xz,vec2(.46,.29))+.42*position.y;
  transformed.xz+=wind*info.z*(.42*sin(tick*1.4+gust)+.29*sin(.72*tick+gust*.62)+.17*sin(tick*2.4+gust*1.6));
@@ -31,7 +32,7 @@ function grove(scene,light){
   if(m===depth)return
   sh.fragmentShader=noiseGLSL+`
    uniform sampler2D barkBase,barkData;
-   varying vec4 vAttr; varying vec3 vCoord; uniform float spring,daylightK;uniform vec3 sunDir;
+   varying vec4 vAttr; varying vec3 vCoord; uniform float spring,daylightK,goldLeaf,litter,redLeaf,coverSnow;uniform vec3 sunDir;
    `+sh.fragmentShader.replace('#include <color_fragment>',`
    float i=vAttr.x,r=vAttr.y,g=vAttr.w;
    vec3 col;
@@ -48,6 +49,12 @@ function grove(scene,light){
    else if(i<4.5)col=mix(vec3(.56,.357,.125),mix(vec3(.055,.147,.027),vec3(.32,.42,.089),r),g);
    else if(i>5.5)col=mix(vec3(.62,.21,.12),vec3(.98,.65,.57),r);
    else col=vec3(.21,.157,.105);
+   if(i==2.||i==7.)col=mix(mix(vec3(.59,.71,.15),mix(vec3(.027,.123,.016),vec3(.205,.335,.048),r),g),vec3(.89,.43,.046),goldLeaf*(.62+.38*r));
+   if(i==6.)col=mix(col,vec3(.48,.15,.019),litter);
+   if(i==8.)col=vec3(.18,.27,.05);
+   if(i==9.)col=mix(vec3(.84,.046,.12),vec3(1.,.72,.65),r);
+   if(i==10.)col=mix(vec3(.08,.21,.022),vec3(.76,.063,.01),redLeaf);
+   if(i==11.)col=mix(vec3(.02,.091,.041),vec3(.7,.77,.85),coverSnow*r);
    col*=vAttr.z;
    diffuseColor.rgb=col;
    if(i>1.5&&i<4.5){
@@ -189,7 +196,7 @@ function grove(scene,light){
         for(let l=0;l<4;l++){
           let O=v.clone().lerp(end,R())
           blossom(O,(detail?.049:.133)*(.69+R()*.8),detail)
-          blade(O,polar(l*4,.145,.08),polar(l*4+1.57,.035,.012),2,.86,.06,.7)
+          blade(O,polar(l*4,.145,.08),polar(l*4+1.57,.035,.012),7,.86,.06,.7)
         }
        }
       }else{
@@ -238,6 +245,16 @@ function grove(scene,light){
  for(let u=26;u<112;u+=6+R()*4)add(u,Pond.path(u)+3.9+R(),false,7.3+R()*3.4)
  for(let u=121;u<934;u+=11+R()*6)add(u,Pond.lip(u)-1.7-R()*.8,false,5.9+R()*3.4)
  // Group remote crowns in 80-metre sections so the whole avenue remains visible from the bridge.
+ function companion(x,ever){
+   const root=Pond.at(x,Pond.far(x)+8),h=5+R()*3,tip=root.clone().add(vec(0,h,0))
+   wood(root,tip,.176,.032,7)
+   for(let i=0;i<32;i++){
+    const a=i*2.4,k=i/32,v=root.clone().lerp(tip,.38+.6*k)
+    const end=v.clone().add(polar(a,(ever?2.25*(1-k):1.7)*(.6+R()*.5),ever?.21:1.2))
+    wood(v,end,.056,.018,4)
+    for(let j=0;j<24;j++)blade(end.clone().lerp(v,R()*.84),polar(j,.59,.12+R()*.68),polar(j+1.57,.18,.23),ever?11:10,R(),.03)
+   }
+ }
  function skyline(t){
   seed=t.seed
   const {o,h,peach}=t
@@ -253,7 +270,7 @@ function grove(scene,light){
      if(peach)blade(v,polar(a,.62,.24),polar(a+1.57,.33,.19),3,R(),0)
      for(let k=0;k<3;k++){
       const b=a+k*2.4
-      blade(v,polar(b,.39,-h*(peach?.11:.19+.27*R())),polar(b+1.57,peach?.26:.13,.09),2,R(),.12)
+      blade(v,polar(b,.39,-h*(peach?.11:.19+.27*R())),polar(b+1.57,peach?.26:.13,.09),peach?7:2,R(),.12)
      }
     }
   }
@@ -276,7 +293,20 @@ function grove(scene,light){
     blade(O.clone().add(polar(an,r*.085,0)),polar(an,h*r*.84,h*(1.-r*.57)),polar(an+1.57,.003+R()*.006,.003),4,r,.011,.74+R()*.35)
    }
   }
-  for(let j=0;j<120;j++){
+  for(let j=0;j<24;j++){
+   const x=u+R()*16,edge=Pond.at(x,Pond.lip(x)-.59-R()*.92)
+   if(edge.y<127.16)continue
+   for(let i=0;i<7;i++)blade(edge,polar(i,.32,.8+R()*.74),polar(i+1.57,.024,0),8,R(),.048)
+   if(j>4)continue
+   const root=Pond.at(x,Pond.path(x)+2+R()*1.5),bud=root.clone().add(vec(0,.38,0))
+   wood(root,bud,.007,.005,3)
+   for(let i=0;i<15;i++){
+    const a=i*2.4
+    blade(bud,polar(a,.1-i*.004,.04+R()*.062),polar(a+1.57,.043,0),9,R(),.003)
+    if(i<6)blade(root,polar(a,.18,.24+R()*.18),polar(a+1.57,.035,0),7,R(),.004)
+   }
+  }
+  for(let j=0;j<160;j++){
    const x=u+R()*16,offset=Pond.path(x)+(R()-.5)*3.8,O=Pond.at(x,offset)
    O.y+=.012
    let angle=R()*6.28
@@ -312,7 +342,8 @@ function grove(scene,light){
   }
   if(Math.abs(pos.y-130)<100&&Math.abs(Pond.uv(pos)[1]-Pond.path(x))<100)
   for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[16,28,42][quality])ensure('g'+quality+'_'+u,()=>{seed=u;verge(u,quality)})
+  if(pos.distanceTo(Pond.at(418,143))<1150)ensure('grove',()=>{seed=184;for(let x=113;x<916;x+=10+R()*16)companion(x,R()<.44)})
   for(let [id,m] of slots)if(!live.has(id)){scene.remove(m);m.geometry.dispose();slots.delete(id)}
  }
- return {update,trees,peaches,depth,subjects}
+ return {update,trees,peaches,depth,subjects,clear(){for(const m of slots.values()){scene.remove(m);m.geometry.dispose()}slots.clear();last=""}}
 }

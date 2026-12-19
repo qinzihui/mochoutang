@@ -1,5 +1,6 @@
 const { chromium }=require('playwright')
 module.exports = async function run(test,options={}){
+ if(process.env.SHOTS)require('fs').mkdirSync(process.env.SHOTS,{recursive:true})
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']})
  try{
  const p=await b.newPage({viewport:{width:1280,height:760},...options})

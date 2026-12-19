@@ -1,0 +1,63 @@
+// Coordinates use east, altitude, south. Registrations own only their optional detail layers.
+function landmarks(){
+ const V=T.Vector3,A=Pond.at,L=Pond.path,along=(u,y)=>A(u,L(u),y)
+ const stops=[
+ ['天津桥',new V(0,133.55,0),new V(44070,1489,20940)],
+ ['堤西柳径',along(243),A(225,L(225)+3,128.6)],
+ ['桃花岸',A(228,18.4),A(224,15,131.45)],
+ ['鸳鸯汀',A(232,Pond.lip(232)-.92),A(232,Pond.lip(232)+3.9,127.6),{low:true,fov:32}],
+ ['洛水残照',A(179,L(179)-6),A(-40,-61,137)],
+ ['全景俯瞰',A(390,88,221),A(207,25,128),{fly:true}],
+ ['桥南楼阁',A(4,111-Pond.bank(4)),A(21,126-Pond.bank(21),140.7)],
+ ['近岸浅滩',A(201,Pond.lip(201)-1.95),A(204,Pond.lip(204)+1.1,127.88),{low:true}]]
+
+ for(const [name,u,v,y] of [['桥东栏',8.2,61],['桥南岸',50,116],['城南高台',0,260,221]]){
+  const [x,z]=world(u,v)
+  stops.push([name,new V(x,y??Route.floorAt(x,z),z),new V(44070,1489,20940),{fly:!!y}])
+ }
+ return stops
+}
+class RegionSet {
+ constructor(){this.rows=new Map()}
+ register(id,{center,radius,create}){
+  if(this.rows.has(id))throw Error('区域重复 '+id)
+  this.rows.set(id,{center,radius,create})
+ }
+ update(camera,state){
+  for(const entry of this.rows.values()){
+   let d=entry.center.distanceTo(camera.position)
+   if(d<entry.radius&&!entry.live)entry.live=entry.create()
+   if(d>entry.radius*1.18&&entry.live){entry.live.dispose();entry.live=null}
+   entry.live?.update(camera,state)
+  }
+ }
+ dispose(){for(const e of this.rows.values()){e.live?.dispose();e.live=null}}
+}
+
+const regionFiles=new Map()
+function loadRegionScript(path){
+ if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
+  const file=document.createElement('script')
+  file.src=path
+  file.onload=resolve
+  file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
+  document.head.append(file)
+ }))
+ return regionFiles.get(path)
+}
+function registerRegions(regions,{life,light,garden,disposeTree,stops}){
+ regions.register('weiwangdi',{center:Pond.at(475,15),radius:1850,create(){
+  return {update(camera,state){garden.update(camera,state.quality)},dispose(){garden.clear()}}
+ }})
+ regions.register('river-bank',{center:Pond.at(475,15),radius:550,create(){
+  const bank=new T.Group()
+  let stones,alive=true
+  life.add(bank)
+  loadRegionScript('engine/rocks.js').then(()=>{
+   if(alive)stones=shoreline(bank,light.U)
+  }).catch(e=>console.warn(e.message))
+  return {update(camera,state){stones?.update(camera,state.quality)},
+   dispose(){alive=false;life.remove(bank);disposeTree(bank)}}
+ }})
+ // Register additional regions here. Load large geometry only from create().
+}

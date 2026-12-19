@@ -159,31 +159,31 @@ function animals(scene,garden,light){
  let stride=0,escape=0,impact=6
  const floating=new Uint8Array(480)
  function update(state,dt,camera){
-  let t=state.clock,vel=state.velocity||0
+  let t=state.clock,vel=state.view.velocity||0
   stride+=dt*vel*3.46
-  boat.position.copy(Pond.at(74+t*.93%750,-52+7*sin(t*.07),127.5+.045*sin(t*1.48)))
+  boat.position.copy(Pond.at(74+t*.93%750,-52+7*sin(t*.07),state.water.level+.045*sin(t*1.48)))
   boat.rotation.y=-1.37;boat.rotation.z=.028*sin(t*1.05);oar.rotation.x=.145*sin(t*1.66)
   walkers.forEach(({g,feet},i)=>{
     let u=130+(t*.89+69*i+16)%730
-    g.visible=state.season>.32+.118*i&&state.minutes<8-i*6&&Math.abs(Pond.uv(camera.position)[0]-u)<200
+    g.visible=state.plants.willow>.32+.118*i&&state.sky.daylight>.42+i*.1&&Math.abs(Pond.uv(camera.position)[0]-u)<200
     g.position.copy(Pond.at(u,Pond.path(u)-.81))
     g.lookAt(Pond.at(u-1,Pond.path(u-1)-.81))
     feet.forEach((f,j)=>f.position.z=(j?1:-1)*.157*sin(t*5))
   })
   birds.forEach(({g,w},i)=>{
     const u=298-(t*6.1+i*3.8)%200
-    g.visible=!i||state.season>.12*i
+    g.visible=!i||state.plants.willow>.12*i
     g.position.copy(Pond.at(u,-7-i*1.75+sin(i*4)*2,131+sin(.9*t+i)*.55+i*.47))
     g.rotation.y=1.4
     w.forEach((v,k)=>v.rotation.z=(k?1:-1)*(.32+.67*sin(16*t+i)))
   })
-  if(state.season<.35){
+  if(state.plants.willow<.35){
     let {g,w}=birds[0];g.position.copy(garden.subjects.perch||Pond.at(224.1,14.91,130.62));g.position.y+=.064;g.rotation.y=sin(t*.8)
     w.forEach((v,k)=>v.rotation.z=k?1.51:-1.51)
   }
   const speed=Math.min(1,vel)
   torso.position.y=.01*sin(t*1.4)+.024*speed*sin(stride*2)
-  const nod=.036*sin(t*.78)+speed*.029*cos(stride)-(state.graze?.87:0)
+  const nod=.036*sin(t*.78)+speed*.029*cos(stride)-(state.view.graze?.87:0)
   neck.rotation.x=mix(neck.rotation.x,nod,1-Math.exp(-5*dt))
   head.rotation.y=.095*sin(.88*t)
   tail.rotation.z=.18*sin(t*2)*sin(t*.56)
@@ -196,9 +196,9 @@ function animals(scene,garden,light){
   const close=camera.position.distanceTo(Pond.at(u,shore+2,127.5))<1.9
   escape=clamp(escape+dt*(close?1:-.23),0,4)
   pairs.forEach(({g,head,wings,male},i)=>{
-   g.visible=!i||state.season>.33
+   g.visible=state.memory.ice<.88&&(!i||state.plants.willow>.33)
    const a=t*.24-i*.53,x=u+1.15*sin(a),d=shore+3.55+.66*cos(a)+i*.63+escape
-   g.position.copy(Pond.at(x,d,127.5+.012*sin(t*3+i)))
+   g.position.copy(Pond.at(x,d,state.water.level+.012*sin(t*3+i)))
    g.rotation.y=Math.atan2(-1.15*cos(a),.66*sin(a))
    head.rotation.x=-1.9*Math.pow(Math.max(0,sin(.73*t+i*3)),12)
    head.rotation.y=sin(t+i)*.49
@@ -210,16 +210,16 @@ function animals(scene,garden,light){
   })
   let n=0
   for(let i=6;i<10;i++)light.U.rings.value[i].z+=dt
-  if(state.season>.41&&state.season<.99)for(let {o,h} of garden.peaches){
+  if(state.plants.petals>.01)for(let {o,h} of garden.peaches){
    if(o.distanceTo(camera.position)>62)continue
    for(let i=0;i<48&&n<480;i++){
     let age=(t*.126+i*.618)%1,q=i*24.35
-    let sz=.026*Pond.smooth(.41,.61,state.season)*Pond.smooth(1,.8,state.season)
+    let sz=.026*state.plants.petals
     temp.position.copy(o);temp.position.x+=sin(q)*3.4+.59*sin(t+q)+age*light.U.wind.value.x
     temp.position.z+=cos(q)*3.2+age*light.U.wind.value.y+.74*sin(t*.7+i)
     let [x,d]=Pond.uv(temp.position)
-    temp.position.y=Math.max(127.515,Pond.height(x,d)+.025,o.y+h*.77-age*age*11)
-    const onWater=temp.position.y<=127.516
+    temp.position.y=Math.max(state.water.level+.015,Pond.height(x,d)+.025,o.y+h*.77-age*age*11)
+    const onWater=temp.position.y<=state.water.level+.016
     if(onWater&&!floating[n]){
      light.U.rings.value[impact].set(temp.position.x,temp.position.z,0,.71)
      impact=impact===9?6:impact+1

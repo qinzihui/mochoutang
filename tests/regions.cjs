@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),path=require('node:path')
+require('./browser.cjs')(async p=>{
+ const errors=[],files=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('request',r=>files.push(r.url()))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-360))})
+ await p.addInitScript(()=>{
+  const add=EventTarget.prototype.addEventListener
+  window.installs={}
+  EventTarget.prototype.addEventListener=function(k,...args){
+   if(this===window||this===document||this.id==='view')installs[k]=(installs[k]||0)+1
+   return add.call(this,k,...args)
+  }
+ })
+ await p.goto(require('url').pathToFileURL(__dirname+'/../luoqiao.html').href+'?preset=bai')
+ await p.waitForFunction(()=>window.worldState&&worldState().frame>8)
+ assert.equal(await p.evaluate(()=>worldState().state.preset),'bai')
+ const sizes=await p.evaluate(async()=>{
+  const $=id=>document.getElementById(id)
+  const cycle=async()=>{
+   $('high').click()
+   await new Promise(r=>setTimeout(r,420))
+   $('stops').children[1].click()
+   await new Promise(r=>setTimeout(r,1400))
+   return [stats.geometries,stats.textures,JSON.stringify(installs)]
+  }
+  const out=[]
+  for(let i=0;i<5;i++)out.push(await cycle())
+  return out
+ })
+ console.log('resource counts',sizes.map(a=>a.slice(0,2)))
+ assert.equal(new Set(sizes.slice(1).map(t=>t[2])).size,1)
+ assert.equal(new Set(sizes.slice(1).map(t=>t[1])).size,1)
+ assert(Math.max(...sizes.map(t=>t[0]))-Math.min(...sizes.map(t=>t[0]))<15)
+ assert.equal(files.filter(f=>f.endsWith('rocks.js')).length,1)
+ assert.deepEqual(errors,[])
+},{viewport:{width:780,height:480}}).catch(e=>{console.error(e);process.exitCode=1})

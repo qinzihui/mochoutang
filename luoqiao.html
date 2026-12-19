@@ -122,245 +122,97 @@ THE SOFTWARE.
 
 -->
 
-<link rel="stylesheet" href="poems/spring.css">
-<canvas id="view" aria-label="唐代洛阳 · 天津桥与魏王堤，拖动环顾"></canvas>
-<div id="observatory" hidden></div>
-<template id="observationUI">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:host{--cream:#f4eee0;--gold:#e6c690;--edge:rgba(200,221,241,.23);--serif:"Songti SC","STSong","Noto Serif CJK SC",SimSun,serif;--pad:clamp(20px,3vw,54px)}
-:host{margin:0;color:var(--cream);font:14px system-ui,"PingFang SC",sans-serif;user-select:none;overflow:hidden}
-[hidden]{display:none!important}
-button{all:unset;cursor:pointer;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .2s,color .2s}
-button:hover,button:focus-visible{color:var(--gold);background:#adc7de18}
-button:focus-visible{outline:1px solid var(--gold)}
-#view,#vignette,#loading,#hud{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#view{cursor:grab}#view:active{cursor:grabbing}
-#vignette,#hud{pointer-events:none}
-#vignette{background:linear-gradient(180deg,#030c1b66,transparent 21%,transparent 72%,#02091499),radial-gradient(ellipse at center,transparent 55%,#040a1733)}
-#hud button,#hud nav,#hud .panel,#pad,#rise{pointer-events:auto}
-header{position:absolute;top:var(--pad);left:var(--pad);text-shadow:0 2px 15px #060e1a80}
-header>div,#tools,.row,.head,#right,#where>div,nav,.toggle,#zoom{display:flex;align-items:center}
-h1{font:clamp(29px,2.9vw,48px)/1.14 ink,var(--serif);letter-spacing:.055em;margin:0}
-.seal{font:14px/1.03 ink,var(--serif);padding:3px 2px;color:#ffe6c2;background:#a44335;border:1px solid #d0745a;box-shadow:inset 0 0 0 1px #9a3629;margin-left:9px;border-radius:3px;transform:rotate(3deg)}
-#verse{font:13px var(--serif);letter-spacing:.13em;margin:10px 0 0 3px;color:#d2d9e0}
-#verse span{color:var(--gold)}
-#tools{position:absolute;top:var(--pad);right:var(--pad);gap:12px}
-.glass{background:rgba(9,19,31,.68);border:1px solid var(--edge);backdrop-filter:blur(16px);box-shadow:0 5px 22px #0002}
-.round,#zoom button{border-radius:50%;height:43px;width:43px}
-.toggle{border-radius:30px;padding:4px}
-.toggle button{font-size:13px;padding:8px 15px;letter-spacing:.05em;border-radius:30px;color:#e2e8ef}
-.toggle .on{background:#e5cca0;color:#251e17}
-svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-#compass{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--pad) - 3px);width:min(27vw,390px);text-align:center;font:12px var(--serif);text-shadow:0 1px 4px #000}
-#rose{height:35px;mask-image:linear-gradient(90deg,transparent,black 17%,black 83%,transparent);position:relative;overflow:hidden}
-#rose span{position:absolute;bottom:1px;width:1px;background:#fff9;height:6px}
-#rose strong{position:absolute;bottom:15px;font-size:13px;white-space:nowrap;left:50%;transform:translateX(-50%);font-weight:400}
-#compass i{display:block;border:5px solid transparent;border-bottom:7px solid var(--gold);margin:-9px auto 3px;width:0}
-#az{font:13px system-ui;color:var(--gold);letter-spacing:.08em}
-nav{position:absolute;bottom:var(--pad);left:50%;transform:translateX(-50%);padding:6px;border-radius:18px;gap:2px}
-nav button{flex-direction:column;gap:7px;position:relative;width:clamp(80px,7.2vw,105px);height:72px;border-radius:12px;font-size:13px;letter-spacing:.05em;color:#d6dfe6}
-nav button svg{width:26px;height:26px;stroke-width:1.28}
-nav .on{color:var(--gold);background:#d8b77d20;box-shadow:inset 0 0 0 1px #ddc08a55}
-#right{position:absolute;right:var(--pad);bottom:var(--pad);flex-direction:column;gap:13px}
-#zoom{flex-direction:column;border-radius:28px;width:44px}
-#mag{font-size:11px;font-variant-numeric:tabular-nums;color:var(--gold)}
-#where{position:absolute;bottom:calc(var(--pad) + 10px);left:var(--pad);text-shadow:0 1px 4px #000}
-#where>div{gap:9px}#where b{font:21px var(--serif);letter-spacing:.12em}#where span{display:flex;color:#ebdcc2;font-variant-numeric:tabular-nums}
-#where em{height:13px;width:1px;background:#fffa;margin:0 4px}
-#where small{display:block;margin-top:9px;color:#c7d2de;letter-spacing:.045em;font-size:12px}
-#tagLayer button{position:absolute;transform:translate(-50%,-100%);flex-direction:column;text-shadow:0 1px 4px #031020,0 0 9px #0b182e;font:17px var(--serif);letter-spacing:.18em;white-space:nowrap}
-#tagLayer small{font:11px system-ui;letter-spacing:.07em}
-#tagLayer i{width:1px;height:31px;background:linear-gradient(transparent,#f1d6a6);margin-top:0}
-#tagLayer b{width:7px;height:7px;border-radius:20px;background:var(--gold);outline:1px solid #f4e0b2;outline-offset:3px;margin-bottom:-3.5px}
-#show{pointer-events:auto;position:fixed;right:20px;top:20px;opacity:.48}
-#hint{position:absolute;bottom:calc(var(--pad) + 104px);left:50%;transform:translateX(-50%);font-size:13px;color:#f4ebd9;text-align:center;padding:8px 14px;background:#091321ac;border-radius:24px;transition:opacity .3s;opacity:0;white-space:nowrap}
-.panel{position:absolute;width:min(366px,94vw);top:calc(var(--pad) + 60px);right:var(--pad);border-radius:19px;max-height:calc(100% - var(--pad) - 78px);background:#0c1826ef;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y}
-.head{justify-content:space-between;min-height:56px;padding:0 16px 0 22px;font:19px var(--serif);letter-spacing:.1em;border-bottom:1px solid #ffffff1c}
-.head button{width:32px;height:32px;border-radius:50%}
-.scroll,#stats{padding:0 22px 20px;overflow:auto;scrollbar-width:thin;scrollbar-color:#a4b5c34d transparent}
-.panel h3{font:16px var(--serif);letter-spacing:.12em;color:var(--gold);margin:22px 0 12px}
-.panel p,.desc{font-size:13px;line-height:1.85;color:#bdc9d4;margin:9px 0}
-a{color:#e9cc96}
-.row,label{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.row button{font-size:13px;border:1px solid #c4d1e448;padding:8px 9px;border-radius:9px;flex:1}
-.row button.on{background:#fad08820;border-color:#e8cb97a6;color:var(--gold)}
-label{margin:14px 0 5px;font-size:13px;color:#dee4ec}
-output,dd,#readout{color:#e9cf9f;font-variant-numeric:tabular-nums}
-input{accent-color:#dfc59a;cursor:pointer}
-input[type=range]{margin:3px 0;width:100%;height:4px;display:block}
-input[type=checkbox]{width:17px;height:17px}
-dl{display:grid;grid-template-columns:auto 1fr;line-height:2;margin:14px 0}
-dd{text-align:right;margin:0}dt{color:#c9d6e0}
-#profile,#about{left:50%;top:50%;transform:translate(-50%,-50%);max-height:90%;width:min(780px,94vw)}
-#about{width:min(560px,94vw)}
-.poetry{font:clamp(19px,4vw,28px)/1.8 ink,var(--serif);text-align:center;padding:19px 0 0}
-.credit{text-align:center;color:var(--gold);font:14px var(--serif)}
-#graph{width:100%;height:clamp(165px,32vh,315px);touch-action:none}
-#route,#summary,#legend{margin:13px 0}
-#legend{display:flex;justify-content:center;gap:19px;font-size:12px;color:#a7c6ce}
-#legend span:before{content:"";display:inline-block;width:15px;margin-right:6px;height:2px;vertical-align:middle;background:currentColor}
-#legend span:nth-child(2){color:var(--gold)}#legend span:last-child{color:#eb8d7a}
-#readout{font-size:12px;min-height:20px}
-#loading{background:radial-gradient(ellipse at center,#263c52,#0a1424);display:grid;place-content:center;text-align:center;z-index:9}
-#msg{color:#c2ccd6;font-size:13px;letter-spacing:.1em}
-#pad,#rise{display:none}
-@media(pointer:coarse){
-#pad{display:grid;place-items:center;width:87px;height:87px;border:1px solid #fff4;border-radius:50%;background:#0a142533;position:absolute;bottom:146px;left:var(--pad);touch-action:none}
-#knob{width:34px;height:34px;border-radius:50%;background:#e4edf44a;border:1px solid #fff7}
-#rise.enable{display:flex;gap:5px;position:absolute;bottom:147px;left:calc(var(--pad) + 95px);flex-direction:column}
-#rise button{border-radius:50%;background:#0d192999;width:36px;height:36px;border:1px solid #fff4;touch-action:none}
-}
-@media(max-width:1050px){
-#where{bottom:calc(var(--pad) + 102px)}#where small{display:none}
-#pad{bottom:175px}#rise.enable{bottom:175px}
-#compass{width:22vw}
-}
-@media(max-width:860px){
-#compass{top:90px;width:240px}nav button{width:74px}
-#tools{gap:6px}
-}
-@media(max-width:680px),(max-height:510px){
-:host{--pad:15px}
-h1{font-size:26px}.seal{font-size:10px;margin-left:4px;padding:2px}
-#verse{font-size:10px;letter-spacing:.035em;margin-top:6px}
-#tools .toggle{position:fixed;top:77px;right:var(--pad);padding:2px}
-.toggle button{font-size:11px;padding:6px 8px}
-#compass{top:72px;width:43vw;left:var(--pad);transform:none}
-#rose strong{font-size:11px}
-nav{width:calc(100% - 20px);padding:4px;gap:0;bottom:max(13px,env(safe-area-inset-bottom))}
-nav button{height:58px;flex:1;font-size:clamp(10px,2.75vw,12px);letter-spacing:0;gap:5px}
-nav button svg{width:23px;height:23px}
-#right{bottom:105px;gap:7px}
-.round,#zoom button{height:36px;width:36px}#zoom{width:36px}
-#where{bottom:104px}#where b{font-size:17px}
-#pad,#rise.enable{bottom:149px}#hint{top:166px;bottom:auto;font-size:11px;width:max-content;max-width:90%;white-space:normal;pointer-events:none}
-#tagLayer button{font-size:14px}
-.panel{top:62px;right:3%;max-height:calc(100% - 74px)}
-#profile,#about{max-height:94%}
-.scroll,#stats{padding:0 15px 14px}
-}
-@media(max-height:510px){
-nav{width:60%;bottom:8px}#where{bottom:18px}
-#pad,#rise.enable{bottom:62px}#right{bottom:10px}#compass{top:7px;left:50%;transform:translateX(-50%);width:29vw}#tools .toggle{top:18px;right:110px}
-}
-#tagLayer i{height:34px}#tagLayer b{margin-bottom:10px;width:5px;height:5px;outline-offset:2px}
-@media(max-width:410px){#tools{gap:5px}#tools .round{height:32px;width:32px}#verse{font-size:10px}h1{font-size:23px}.seal{font-size:9px}.row button{padding:8px 5px}}
-@media(max-width:365px){#tools{gap:3px}h1{font-size:21px}#verse{font-size:9px}}
-#journey{position:absolute;top:calc(var(--pad) + 86px);left:var(--pad);display:flex}
-#journey button{padding:7px 11px}
-#journey #light{color:#e6c690}
-@media(max-width:860px){#journey{top:139px}}
-@media(max-width:680px){#journey{top:116px}#journey button{font-size:11px;padding:7px}}
-@media(max-height:510px){#journey{top:75px}#hint{top:auto;bottom:85px;max-width:47%}}
-</style><div id="vignette"></div>
-<div id="hud">
-<header><div><h1>月明直见嵩山雪</h1><span class="seal">洛<br>橋</span></div><button id="verse">孟郊《洛桥晚望》<span> · </span> 唐 · 元和元年冬</button></header>
-<div id="compass"><div id="rose"></div><i></i><b id="az"></b></div>
-<div id="tools">
- <div class="toggle glass"><button id="real" class="on">真实地理</button><button id="poem">诗意还原</button></div>
- <button class="round glass" id="tune" title="环境与观测参数" data-i="sliders"></button>
- <button class="round glass" id="hide" title="隐藏界面 H" data-i="expand"></button>
-</div>
-<div id="journey" class="toggle glass"><button id="return">春日漫游</button><button id="light">月夜</button><button id="walkTo">走到魏王堤</button><button id="desk">书斋</button></div><div id="tagLayer"></div>
-<div id="where"><div><span data-i="pin"></span><b id="place">天津桥</b><em></em><span id="localtime"></span></div><small id="coord"></small></div>
-<nav class="glass" id="modes"></nav>
-<div id="right">
- <button class="round glass" id="reset" title="重置全部参数与视角" data-i="reset"></button>
- <div id="zoom" class="glass"><button id="plus" title="拉近" data-i="plus"></button><span id="mag"></span><button id="minus" title="拉远" data-i="minus"></button></div>
- <button class="round glass" id="help" title="操作指南与复原依据" data-i="info"></button>
-</div>
-<div id="hint"></div>
-<div id="pad"><div id="knob"></div></div><div id="rise"><button data-dir="1">升</button><button data-dir="-1">降</button></div>
-<aside id="settings" class="glass panel" hidden><div class="head">环境与观测<button data-close data-i="close"></button></div><div class="scroll" id="controls"></div></aside>
-<aside id="inspect" class="glass panel" hidden><div class="head"><span id="targetName"></span><button data-close data-i="close"></button></div><div id="stats"></div></aside>
-<section id="profile" class="glass panel" hidden>
-<div class="head">地理剖面<button data-close data-i="close"></button></div><div class="scroll">
-<div id="route"></div><div class="row" id="routes"><button>少室山</button><button>太室山</button><button>当前测点</button></div>
-<canvas id="graph"></canvas><div id="legend"><span>地形</span><span>观测视线</span><span>遮挡区段</span></div>
-<div id="summary"></div><div class="row"><button id="curveBtn"></button><button id="cityBtn"></button><button id="atBridge">回到桥上</button></div>
-<p>横轴为水平距离，纵轴为相对观测点切平面的修正海拔，已放大纵向比例。移动或轻触图表查看沿途数值。</p><div id="readout"></div></div></section>
-<aside id="about" hidden class="glass panel"><div class="head">洛桥晚望<button data-close data-i="close"></button></div><div class="scroll">
-<div class="poetry">天津桥下冰初结，洛阳陌上人行绝。<br>榆柳萧疏楼阁闲，月明直见嵩山雪。</div>
-<div class="credit">唐 · 孟郊</div>
-<h3>如何观测</h3>
-<p>拖动画面环顾，滚轮或双指捏合变焦。点击地形、树或建筑实测，点山名查看峰顶。右侧回转箭头还原初始状态，按 H 或右上角四角图标隐藏界面。</p>
-<p>用 WASD 或左下摇杆移动。飞行时按 E / Q 升降，Shift 加速，触屏可用升降键。飞行速度随高度增加，可在参数中调整。俯瞰时拖动旋转，移动键平移。诗人模式贴地行走，沿桥南端向东可走到魏王堤。望远模式自动瞄准少室山，可切换目标。</p>
-<h3>复原范围与依据</h3>
-<p>设定为元和初年的冬夜。诗没有给出确切日时。月轨按儒略历 806 年 12 月 29 日洛阳地方平时 18 时至翌晨 6 时，以 PyEphem 每 5 分钟推算并插值，含近地折射。古代时差及大气状况存在误差。手动月位、亮面比例仅作对照实验，星点为示意。</p>
-<p><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles · Skadi</a>，含 NASA / USGS SRTM 等公开数据。取 N34E112、N34E113 两幅 1″ 高程，以桥为中心按 WGS84 方位等距投影重采样至 30 米，东西 90 公里、南北 66 公里。为现代地表，不能反映唐代全部地貌。城内整平，按推定河道局部改造，远景网格分级简化。</p>
-<p>少室山取西部山体网格高点，太室山取<a href="https://www.peakwiki.org/peak.php?pid=735" target="_blank">峻极峰</a>附近高点，未按名义峰高补高。点击两山显示的是网格值。剖面每约 12 米插值，视线按标准折射系数假定值 0.13、地球半径 6371 公里计算，关闭曲率时同步关闭折射。建筑和树木按三角面求交。角尺寸为目标顶底的垂直张角，山体统一以 500 米为参考基准，不代表实际露出高度。方位以桥址真北为基准，异地为投影近似。</p>
-<p>桥址推定为北纬 34.6655°、东经 112.4562°。参考<a href="https://paper.xinmin.cn/html/xmzk/2024-06-24/16/36376.html" target="_blank">天津桥遗址报道</a>、<a href="https://www.bjskpj.cn/yunhelist2/292-2018-02-01-16-07-48/9620-2018-05-14-08-19-04" target="_blank">石柱桥与桥墩研究</a>、应天门及定鼎门位置。暂定桥长 220 米、宽 20 米、墩中心距 6.6 米，水面 127.5 米，桥面 133.55 米，栏杆与楼阁为推拟。</p>
-<p>依据<a href="https://www.thepaper.cn/newsDetail_forward_33521056" target="_blank">隋唐洛阳城遗址平面实测图（图 4）</a>及<a href="https://www.chinanews.com/cul/2014/06-26/6324487.shtml" target="_blank">里坊考古综述</a>近似布置城垣、宫城、里坊和天街。现代参照位置 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap 贡献者</a>。古河岸线、街巷、单体建筑、植被、冰雪分布和灯光均为推测，不能用来断定当年是否通视。</p>
-<p>真实地理采用等比例几何、近似月光漫反射、镜面反射、距离消光与暗适应显示，未作绝对亮度标定。诗意还原仅增强月光、远景对比与积雪反射。空气、雪厚等滑块是情景参数。模型不含古代天气实测值或完整气象模拟。</p>
-</div></aside>
-</div>
-<button id="show" hidden class="round glass" data-i="expand" title="显示界面"></button>
-<div id="loading"><h1>月明直见嵩山雪</h1><p id="msg">正在铺设洛阳至嵩山的地形…</p></div>
-</template>
-<div id="wait">洛 阳　·　正 在 展 卷</div>
-<main id="cover" hidden>
-<a href="index.html">‹　莫愁堂　 /　诗 境</a>
-<section><div class="small">唐　·　东 都 洛 阳</div>
-<h1>魏王堤<span>春深<br>春浅</span></h1>
-<p>同一处山河，两度春光，两位诗人。</p>
-<div id="choices">
-<button data-enter="bai">花寒懒发 <small>白居易 · 早春</small> <i>→</i></button>
-<button data-enter="wei">柳暗魏堤 <small>韦　庄 · 春深</small> <i>→</i></button>
-<button data-enter="free">春深春浅 <small>自由物候演变</small> <i>→</i></button>
-</div></section>
-</main>
-<main id="hud" hidden>
-<header><button id="home">‹　魏王堤</button><button id="switch" title="同地点切换诗境"></button></header>
-<nav><button id="tour">观赏</button><button id="map">舆图</button><button id="more">调景</button><button id="hide">藏界</button></nav>
-<div id="travel"><button id="walkToBridge">走到天津桥</button><button id="observe">环境与观测</button><button id="peaks">桥上望雪</button><button id="winter">洛桥月夜</button></div>
-<div id="line"></div>
-<div id="bottom">
-<div id="actions"><button id="ride"></button><button id="wander">信马</button><button id="mode">步行</button><button id="low">蹲下</button></div>
-<div id="seasons"><input id="season" type="range" min="0" max="1" step=".001" aria-label="春深春浅">
-<div><span>冬末</span><span>初春</span><span>仲春</span><span>暮春</span><span>初夏</span></div></div>
-<button id="time"></button>
+
+<canvas id="view" aria-label="唐代洛阳 · 天津桥与魏王堤，拖动环顾"></canvas><link rel="icon" href="data:,">
+<link rel="stylesheet" href="ui/world.css">
+<div id="wait">正在铺展洛阳山河…</div>
+<main id="hud">
+<header>
+ <div class="glass place"><b>洛</b><button id="place" title="地图"></button><span id="date"></span><button id="time"></button><span id="term"></span><span id="sky"></span></div>
+ <nav class="glass"><button id="poems">诗境</button><button id="map" title="地图 M">地图</button><button id="peaks">望雪</button><button id="more">仪表盘</button><button id="hide" title="隐藏 H" aria-label="隐藏界面">⛶</button></nav>
+</header>
+<div id="freeFlag" hidden>自由模拟</div><div id="tags"></div><div id="line"></div>
+<div class="glass tools">
+ <button id="walkToBridge"></button><button id="ride">上马</button><button id="mode">第一人称</button><button id="photo">摄影</button>
 </div>
 <div id="left" class="stick"></div><div id="right" class="stick"></div>
-<div id="lift"><button>升</button><button>降</button></div>
-<aside id="panel" hidden>
-<button id="close" aria-label="关闭">×</button>
-<section id="settings">
-<h2>调景</h2><div class="row"><button id="settingsObs">洛桥全部观测参数</button><button id="nightPeak">月下望雪</button></div>
-<div class="row"><button id="play">延时演变</button><select id="seconds"><option>30</option><option>60</option><option>180</option></select> 秒</div>
-<label>日期 <output id="date"></output><input id="day" type="range" min="38" max="153"></label>
-<label>日落前后 <output id="alt"></output><input id="minutes" type="range" min="-240" max="90" step=".1"></label>
-<div class="row"><button id="pause">暂停</button><select id="speed"><option>1</option><option selected>12</option><option>60</option><option>180</option></select> 倍速</div>
-<label>视场角 <output id="fovOut"></output><input id="fov" type="range" min="17" max="90"></label>
-<label>风速 <output id="windOut"></output><input id="wind" type="range" min="0" max="4" step=".1"></label>
-<label>风向 <output id="angleOut"></output><input id="angle" type="range" min="0" max="360"></label>
-<div class="row"><select id="weather" aria-label="天气"><option value="0">晴</option><option value=".46">薄云</option><option value=".9">雾</option></select>
-<select id="quality" aria-label="画质"><option>移动端</option><option>标准</option><option>极致</option></select>
-<button id="photo">摄影</button></div>
-<div class="row"><label><input type="checkbox" id="sound" checked>环境声</label><label><input type="checkbox" id="music">琴音</label><label><input type="checkbox" id="recite">吟诵</label></div>
-<label><input id="caption" type="checkbox" checked>观赏时显示诗句</label>
-<div class="row"><button id="lead">牵马</button><button id="full">全屏</button><button id="info">原诗与考据</button></div>
-<p>拖动环顾，滚轮调焦。WASD 移步，Shift 加速，Q / E 升降。R 上下马，F 信马，C 蹲下，V 切视角。空格暂停，H 藏界，Esc 或轻点画面恢复。</p>
-<p>拖动画面即可接管观赏镜头。摄影会暂停时间并隐藏界面，按 P 保存照片。</p>
-</section>
-<section id="atlas" hidden>
-<h2>洛阳 · 洛水南岸</h2>
-<svg viewBox="0 0 300 204" id="plan" aria-label="魏王堤方位示意">
+<div id="lift"><button aria-label="上升">＋</button><button aria-label="下降">−</button></div>
+<div class="glass timeline">
+ <button id="pause" aria-label="播放或暂停">Ⅱ</button>
+ <select id="speed" aria-label="时间倍率"></select>
+ <div class="track"><span id="orbits"></span><div id="marks"></div><input type="range" id="axis" aria-label="时间轴" min="0" max="86399" step="1"><div id="ticks"></div></div>
+ <button id="axisMode">全年</button>
+</div>
+<aside id="panel" class="glass" hidden>
+ <div class="head"><strong>洛阳　/　世界仪表</strong><button id="close" aria-label="关闭">×</button></div>
+ <div id="groups">
+ <details><summary>01　时间与年代</summary>
+ <label>推算公历<input id="dateInput" type="date" min="0100-01-01" max="9999-12-31"></label>
+ <label>东八区<input id="clock" type="time" step="1"></label>
+ <div class="row"><button id="prev">前一天</button><button id="next">后一天</button><button id="midnight">午夜</button></div>
+ <div class="row"><button id="rise">日出</button><button id="noon">正午</button><button id="set">日落</button></div>
+ <p id="times"></p><button id="play">延时演变</button> <select id="seconds"><option>30</option><option selected>120</option><option>300</option></select> 秒 / 年
+ <p>现代东八区仅用作统一标尺。公历向前延伸，非唐代历书日期。地方平太阳时按经度换算，真太阳时按太阳时角计算。</p>
+ </details>
+ <details><summary>02　季节与物候</summary>
+ <label>全年<input id="day" type="range" min="1" max="365" step="1"><output id="ordinal"></output></label>
+ <div id="terms"></div><p id="flora"></p>
+ </details>
+ <details><summary>03　天气与环境</summary>
+ <label>天气<select id="weather"></select></label><div id="climate"></div>
+ <button id="autoWeather">恢复自动天气</button><p id="water"></p>
+ </details>
+ <details><summary>04　天文与观测</summary>
+ <div class="row"><button id="real">真实地理</button><button id="art">诗意还原</button></div>
+ <div class="row"><button id="natural">真实天文</button><button id="free">自由模拟</button></div>
+ <p id="events"></p><label>恒星<select id="star"></select><button id="starAim">对准</button></label><p id="starAngle"></p><div id="celestial"></div>
+ <div class="row"><button id="sun">对准太阳</button><button id="moon">对准月亮</button></div>
+ <div class="row"><button id="peak0">少室山</button><button id="peak1">太室山</button><button id="scope">望远镜</button></div>
+ <div class="row"><button id="profile">地形剖面</button><button id="reverse">嵩山回望</button></div>
+ <div id="optics"></div>
+ <section id="inspect" hidden><h3 id="targetName"></h3><div id="stats"></div></section>
+ <section id="section" hidden><p id="route"></p><canvas id="graph"></canvas><p id="summary"></p><p id="readout"></p></section>
+ </details>
+ <details><summary>05　地理与地图</summary>
+ <svg viewBox="0 0 300 204" id="plan" aria-label="魏王堤方位示意">
 <path d="M0 57 Q140 56 300 21 L300 66 Q140 99 0 94Z M83 102 Q220 91 278 85 Q296 121 213 130 T87 135Z" fill="#87acaa"/>
 <path stroke="#e3c787" stroke-width="6" d="M45 46V106M45 99Q148 102 290 75" fill="none"/>
 <g fill="currentColor" font-size="12"><text x="35" y="33">宫城</text><text x="12" y="122">天津桥</text><text x="119" y="72">洛 水　→</text><text x="195" y="87">魏王堤</text><text x="128" y="119">魏 王 池</text><text x="87" y="167">尚善坊</text><text x="199" y="159">旌善坊</text><text x="259" y="18">北 ↑</text></g>
 <circle id="here" r="4" fill="#bf4733" stroke="white"/></svg>
-<p>天津桥南端向东沿岸可达魏王堤。可用左上角的行走按钮沿实路往返，WASD 随时接管。</p><p>方位示意，未按比例。选择地点移步。</p>
-<div id="stops"></div><button id="notes">原诗与考据</button>
-</section>
-<section id="history" hidden>
-<h2 id="title"></h2><div id="verse"></div>
-<h2>地理考据</h2>
+ <p id="coord"></p><div id="stops"></div>
+ <p>选择地点保留时间与气候。沿堤随行可往返天津桥，移动可接管。示意图未按比例。</p>
+ <div id="geography"></div>
+ </details>
+ <details><summary>06　移动与视角</summary>
+ <div class="row"><button id="wander">信马闲行</button><button id="lead">牵马</button><button id="low">蹲下</button></div>
+ <div class="row"><button id="fly">自由飞行</button><button id="high">高空俯瞰</button><button id="wide">退出望远</button></div>
+ <div id="lens"></div><div id="position"></div>
+ </details>
+ <details><summary>07　诗词与历史</summary>
+ <select id="poetry" aria-label="诗境"></select><h3 id="title"></h3><div id="verse"></div><p id="poemNote"></p>
+ <div class="row"><button id="restore">恢复原诗情景</button><button id="visit">仅前往地点</button></div>
+ <div class="row"><button id="tour">观赏路线</button><label>字幕<input type="checkbox" id="caption" checked></label></div>
+ <h3>地理考据</h3><p><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles · Skadi</a>，含 NASA / USGS SRTM 等公开数据。取 N34E112、N34E113 两幅 1″ 高程，以桥为中心按 WGS84 方位等距投影重采样至 30 米，东西 90 公里、南北 66 公里。为现代地表，不能反映唐代全部地貌。城内整平，按推定河道局部改造，远景网格分级简化。</p>
+<p>少室山取西部山体网格高点，太室山取<a href="https://www.peakwiki.org/peak.php?pid=735" target="_blank">峻极峰</a>附近高点，未按名义峰高补高。点击两山显示的是网格值。剖面每约 12 米插值，视线按标准折射系数假定值 0.13、地球半径 6371 公里计算，关闭曲率后不再修正地表视线，天体折射可独立设置。建筑和树木按三角面求交。角尺寸为目标顶底的垂直张角，山体统一以 500 米为参考基准，不代表实际露出高度。方位以桥址真北为基准，异地为投影近似。</p>
+<p>桥址推定为北纬 34.6655°、东经 112.4562°。参考<a href="https://paper.xinmin.cn/html/xmzk/2024-06-24/16/36376.html" target="_blank">天津桥遗址报道</a>、<a href="https://www.bjskpj.cn/yunhelist2/292-2018-02-01-16-07-48/9620-2018-05-14-08-19-04" target="_blank">石柱桥与桥墩研究</a>、应天门及定鼎门位置。暂定桥长 220 米、宽 20 米、墩中心距 6.6 米，水面 127.5 米，桥面 133.55 米，栏杆与楼阁为推拟。</p>
+<p>依据<a href="https://www.thepaper.cn/newsDetail_forward_33521056" target="_blank">隋唐洛阳城遗址平面实测图（图 4）</a>及<a href="https://www.chinanews.com/cul/2014/06-26/6324487.shtml" target="_blank">里坊考古综述</a>近似布置城垣、宫城、里坊和天街。现代参照位置 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap 贡献者</a>。古河岸线、街巷、单体建筑、植被、冰雪分布和灯光均为推测，不能用来断定当年是否通视。</p>
+<p>真实地理采用等比例几何、近似月光漫反射、镜面反射、距离消光与暗适应显示，未作绝对亮度标定。诗意还原仅增强月光、远景对比与积雪反射。空气、雪厚等滑块是情景参数。模型不含古代天气实测值或完整气象模拟。</p>
 <p>《河南志》卷四与《唐两京城坊考》卷五记载洛水过桥后汇流向东，从尚善、旌善二坊以北南溢成池，堤隔河池。</p>
 <p>此处沿用原作推定的天津桥址（34.6655° N，112.4562° E）、城轴与现代 Mapzen Skadi 高程。在城内整平地形，仍沿用原作的一条主河槽，未重建桥区三汊与地下潜通。</p>
-<p>池岸、堤宽和坡度、楼阁层数、里坊边界、树种位置及物候日期皆为推演。中晚唐楼阁差异仅示范分期配置。日期按现代平年标示，并非作诗确日。太阳按近似赤纬与时角计算，遮挡由场景几何产生。</p>
 <p><a href="https://zh.wikisource.org/wiki/河南志" target="_blank" rel="noopener">河南志</a>　<a href="https://zh.wikisource.org/wiki/唐兩京城坊考/05" target="_blank" rel="noopener">唐两京城坊考</a>　<a href="https://www.dpm.org.cn/Uploads/File/2023/03/21/u6419115098b3d.pdf" target="_blank" rel="noopener">霍宏伟 · 隋唐洛阳城与龙门石窟空间关系之辩证</a></p>
-</section>
+ </details>
+ <details><summary>08　摄影与画质</summary>
+ <label>画质<select id="quality"><option>移动端</option><option>标准</option><option>极致</option></select></label>
+ <div class="row"><button id="shot">保存照片</button><button id="full">全屏</button></div><p id="fps"></p>
+ <p>P 进入摄影并暂停，H 隐藏或恢复仪表，选择保存照片导出无界面画面。</p>
+ </details>
+ <details><summary>09　声音与音乐</summary><div id="sounds"></div><button id="read">吟诵原诗</button></details>
+ <details><summary>10　系统设置</summary>
+ <p>拖动环顾，滚轮或双指缩放。WASD 移动，Shift 加速，空格或 E 上升，Q 下降。R 骑马，V 切换视角，M 地图，H 隐藏，Esc 关闭。隐藏后轻点画面恢复。</p>
+ <p>使用视线测量可点选建筑或地面。模型与天气为历史推演。</p>
+ <button id="reset">恢复当前诗境</button>　<a href="index.html">返回书斋</a>
+ </details>
+ </div>
 </aside></main>
 <script src="engine/three.r160.js"></script>
 <script src="worlds/tang-luoyang/height.js"></script>
@@ -371,11 +223,21 @@ nav{width:60%;bottom:8px}#where{bottom:18px}
 <script src="engine/surface-library.js"></script>
 <script src="engine/atmosphere.js"></script>
 <script src="engine/daylight.js"></script>
-<script src="engine/rocks.js"></script>
+
 <script src="engine/shoreline.js"></script>
 <script src="engine/grove.js"></script>
 <script src="engine/animals.js"></script>
 <script src="engine/sound.js"></script>
+<script src="engine/astronomy/astronomy.browser.min.js"></script>
+<script src="engine/astronomy/sky.js"></script>
+<script src="engine/weather/climate.js"></script>
+<script src="engine/weather/particles.js"></script>
+<script src="engine/core/world-state.js"></script>
+<script src="engine/core/software.js"></script>
+<script src="engine/controls/roaming.js"></script>
+<script src="worlds/tang-luoyang/regions.js"></script>
+<script src="presets/luoyang.js"></script>
+<script src="ui/dashboard.js"></script>
 <script src="poems/scrolls.js"></script>
 <script src="worlds/tang-luoyang/route.js"></script>
 <script src="poems/observation.js"></script>

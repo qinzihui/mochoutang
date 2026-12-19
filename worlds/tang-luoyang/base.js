@@ -58,7 +58,7 @@ function terrain(scene,material,profile){
   }
  }
 }
-const drop=(d,curved)=>curved?.87*d*d/12742000:0
+const drop=(d,curved)=>Number(curved)*d*d/12742000
 function build(city,mat,profile){
  let lights=city.userData.lights=[]
  let seed=806,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

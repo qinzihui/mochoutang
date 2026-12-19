@@ -18,14 +18,14 @@ const Pond=(()=>{
    return mix(base,Math.max(dam,pool),k)
  }
  const eras={bai:{floors:3},wei:{floors:4}}
- function profile(era){
+ function profile(){
    return {
     omit(name,u,v){
      let d=v-bank(u)
      return (name==='岸边枯草'&&Math.abs(u)<12)||(u>=8&&u<=50&&Math.abs(d-path(u))<3.5)||u>50&&u<1008&&d>-6&&d<far(u)+26 && name!=='池南楼阁'
     },
     landmarks(hall){
-     for(const [x,d,f] of [[140,23,2],[252,29,1],[348,28,eras[era].floors],[450,29,2],[665,30,2],[820,28,1]]){
+     for(const [x,d,f] of [[140,23,2],[252,29,1],[348,28,null],[450,29,2],[665,30,2],[820,28,1]]){
        if(x===348){
         for(let [key,e] of Object.entries(eras))hall(x,bank(x)+far(x)+d,19,12,e.floors,'分期-'+key,'bank')
        }else hall(x,bank(x)+far(x)+d,19,12,f,'池南楼阁','bank')
