@@ -15,7 +15,10 @@ function landmarks(){
   const [x,z]=world(u,v)
   stops.push([name,new V(x,y??Route.floorAt(x,z),z),new V(44070,1489,20940),{fly:!!y}])
  }
- return stops.concat(Longmen.stops())
+ return stops.concat(Longmen.stops(),[
+  ['桥南听笛',A(-58,-28,138),A(-21,28,141),{fly:true,fov:46}],
+  ['月下东望',A(7,-52),A(143,-21,163),{fov:42}]
+ ])
 }
 class RegionSet {
  constructor(){this.rows=new Map()}
@@ -38,7 +41,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path
+  file.src=path+'?v=flute1'
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)
@@ -82,6 +85,6 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
  area('gorge',1430,12475,3650,['forest','gorge'])
  area('caves',1390,11960,2150,['limestone','carving','votive','caves'])
  area('shrine',1264,12480,980,['carving','relief'])
- area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','garden'])
+ area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','altar','garden'])
  // Register additional regions here. Load large geometry only from create().
 }

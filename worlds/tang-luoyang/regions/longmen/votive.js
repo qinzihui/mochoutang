@@ -1,5 +1,5 @@
 // Compact seated figure for the side niches and the monastery altar. Height 2.48 units.
-Longmen.votive=()=>{
+Longmen.votive=(torso=false)=>{
  const {loft,oval,surface,line,mesh}=Longmen.carving(),{sin,cos,PI,exp}=Math
  loft([[-.34,.85,.77],[.02,.86,.78],[.12,.73,.67],[.26,.86,.69],[.35,.69,.6]],22,9,.77)
  for(let i=0;i<16;i++){
@@ -15,8 +15,9 @@ Longmen.votive=()=>{
  for(const s of [-1,1]){
   line(t=>[s*(.45+.158*sin(t*PI)-.33*t**4),1.445-.74*sin(t*1.73),.44*t],t=>.18-.094*t**2,.98,15,8)
   oval(s*.13,.755,.447,.16,.069,.102,.96,10)
-  oval(s*.249,1.943,.012,.061,.163,.068,.87,10)
+  if(!torso)oval(s*.249,1.943,.012,.061,.163,.068,.87,10)
  }
+ if(torso)return mesh()
  surface(54,42,(u,v)=>{
   const a=2*PI*u,b=PI*(v-.5),x=.275*sin(a)*cos(b),y=2.014+.334*sin(b)
   let z=.276*cos(a)*cos(b)+.015,k=1

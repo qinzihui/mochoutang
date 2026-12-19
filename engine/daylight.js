@@ -177,7 +177,13 @@ function daylight(scene,renderer,camera,maps){
   vec2 slopes=vec2(wave-1.32,noise(q*vec2(3.,12.)-dt)-.5)+ripple;
   slopes+=vec2(.29*sin(dot(q,vec2(9.,4.))+dt),.18*sin(dot(q,vec2(-4.,15.))-dt));
   slopes*= (.02+.048*river+.009*length(wind))/(1.+dist*.018);
-  float frozen=ice*(1.-smoothstep(.25,1.98,waterDepth+.42*noise(p*1.6)-ice*.7));slopes*=1.-.94*frozen;
+  float frozen=ice*(1.-smoothstep(.25,1.98,waterDepth+.42*noise(p*1.6)-ice*.7));
+  if(ice>.001&&abs(p.x)<80.&&abs(p.y)<111.){
+   vec2 bridge=vec2(dot(p,vec2(.99367,-.11234)),dot(p,vec2(.11234,.99367)));
+   float edgeIce=abs(bridge.x)-10.+6.*(noise(p*.46)-.5)+.55*noise(p*4.);
+   frozen=max(frozen,smoothstep(0.,.62,ice)*(1.-smoothstep(0.,ice*27.,edgeIce))*(1.-smoothstep(98.,109.,abs(bridge.y))));
+  }
+  slopes*=1.-.94*frozen;
   vec3 N=normalize(vec3(slopes.x,1.,slopes.y));
   vec2 st=tex.xy/tex.w*.5+.5+slopes*vec2(.26,.39);
   vec3 ref=texture2D(mirrorTex,clamp(st,.001,.999)).rgb;

@@ -56,7 +56,7 @@ details button{margin:4px 0}
 dd{margin:0;text-align:right;color:var(--gold)}
 p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
 #verse{font:19px/1.8 serif;letter-spacing:.15em;text-align:center}
-#poetry,#graph,#plan{width:100%}
+#poetry,#graph{width:100%}
 #graph{height:190px;touch-action:none}
 #line{position:absolute;bottom:22%;width:100%;font:28px ink,serif;text-align:center;text-shadow:0 1px 4px black}
 #tags button{position:absolute;transform:translate(-50%,-110%);font-size:12px}
@@ -150,5 +150,29 @@ p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
 #chime{color:var(--gold)}
 
 #starNames span{position:absolute;transform:translate(6px,-100%);font:13px ink,serif;color:#e0d9bc;text-shadow:0 1px 3px #000}
-#pilgrimMap{width:100%;display:block}
+
 @media(max-width:620px) and (orientation:portrait){#lodge{top:calc(var(--t) + 151px)}}
+
+#hud.cinema:not(.open)>:is(header,.tools,.timeline,.stick,#lift,#lodge,#freeFlag,#tags,#starNames){display:none}
+#reel{display:flex;align-items:center;position:absolute;bottom:var(--b);left:50%;transform:translateX(-50%);padding-left:17px;overflow:hidden;white-space:nowrap}
+#chapter{padding-right:14px;color:var(--gold);letter-spacing:.12em;font:15px serif}
+#filmBar{position:absolute;bottom:0;left:0;right:0;background:var(--gold);height:2px;transform-origin:left;transform:scaleX(0)}
+#veil{position:absolute;inset:0;background:#070e11;opacity:0;pointer-events:none}
+.cinema #line{bottom:calc(70px + var(--b));font:clamp(22px,3.7vw,35px) KaiTi,STKaiti,serif;letter-spacing:.22em;color:#fff7df;text-shadow:0 1px 4px #000,0 0 16px #000}
+
+#atlas{display:block;width:100%;background:#223231;border:1px solid #ad956954;border-radius:7px;margin:6px 0;touch-action:pan-y}
+.pin{cursor:pointer}.pin:hover rect,.pin:focus rect{fill:#714933;stroke:var(--gold)}
+#regions{gap:3px}#regions button{font-size:13px;padding:2px 0;margin:0;border:0}
+#regions [aria-pressed=true]{background:#d6b17025;box-shadow:inset 0 -2px #d5ad6f;color:var(--gold)}
+#stops{margin:8px 0;gap:4px}#stops button{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:4px 8px}
+#stops small{font:11px system-ui;color:#b9b7a7;margin-left:3px}
+#findStop{width:100%;color:#fff}#locate{max-width:72px;color:var(--gold)}
+#listenFlute{position:absolute;right:var(--r);top:calc(var(--t) + 60px);color:var(--gold)}
+.open #listenFlute{display:none}
+@media(max-width:760px) and (orientation:portrait){#listenFlute{top:calc(var(--t) + 152px)}}
+@media(max-width:380px){#stops button{padding:3px 4px;font-size:12px}#stops small{font-size:10px}#reel button{padding:0 6px}}
+
+#tour{color:var(--gold);border-color:#d6b98185;background:#b6863d20;letter-spacing:.12em}
+#poetry+.row,.row:has(#tour){margin:8px 0}
+#reel{max-width:98vw}#listenFilm{color:var(--gold)}
+@media(max-width:355px){#chapter{padding-right:0;font-size:13px}#reel{padding-left:10px}}

@@ -10,7 +10,7 @@ require('./browser.cjs')(async p=>{
  })
  await p.goto(require('url').pathToFileURL(__dirname+'/../luoqiao.html').href)
  await p.waitForFunction(()=>window.worldState&&worldState().frame>4)
- for(const id of ['meng','bai','wei','dufu-longmen']){
+ for(const id of ['meng','bai','wei','libai','dufu-longmen']){
   const result=await p.evaluate(async id=>{
    const $=id=>document.getElementById(id)
    $('poetry').value=id;$('poetry').dispatchEvent(new Event('input'));$('tour').click()
@@ -19,6 +19,7 @@ require('./browser.cjs')(async p=>{
     await new Promise(requestAnimationFrame)
     if($('line').textContent)subtitles.add($('line').textContent)
     const {view}=worldState().state
+    if(view.point.y<124||view.point.y>300)throw Error('Camera outside shot elevations '+view.point.y)
     if(!Number.isFinite(view.yaw+view.pitch+view.point.y))throw Error('Non-finite camera')
    }
    return [subtitles.size,worldState().frame-frame,worldState().state.view.mode]

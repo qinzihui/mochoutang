@@ -1,6 +1,7 @@
 // Procedural soundscape, only started after an explicit user gesture.
 function soundscape(world){
  let instrument,ac,master,air,filter,stream,flow,next=0,beat=0,bell=0,music=0,note=0
+ let flute,breath,voice,playAt=0,phrase=0,heard=false,origin
  const prefs=world.sound
  function start(){
   if(!window.AudioContext)return
@@ -10,6 +11,17 @@ function soundscape(world){
   let buffer=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=buffer.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   const source=ac.createBufferSource();source.buffer=buffer;source.loop=true
+  flute=ac.createGain();flute.gain.value=0
+  origin=ac.createPanner();origin.refDistance=49;origin.rolloffFactor=.59
+  const sourcePoint=Pond.at(-22,29,141)
+  origin.setPosition(sourcePoint.x,sourcePoint.y,sourcePoint.z)
+  flute.connect(origin).connect(master)
+  const echo=ac.createDelay(.6),tail=ac.createGain()
+  echo.delayTime.value=.21;tail.gain.value=.18
+  flute.connect(echo).connect(tail).connect(master)
+  voice=ac.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.28,.16,.07,.026,.018]))
+  breath=ac.createBiquadFilter();breath.type='bandpass';breath.frequency.value=2120;breath.Q.value=1.7
+  source.connect(breath)
   filter=ac.createBiquadFilter();air=ac.createGain();air.gain.value=0
   source.connect(filter).connect(air).connect(master);source.start()
   stream=ac.createPanner();stream.refDistance=3;stream.rolloffFactor=.67
@@ -47,9 +59,40 @@ function soundscape(world){
    o.connect(env).connect(bus);o.start(t);o.stop(t+span)
   }
  }
+ // Original pentatonic phrases. Breath noise, a short pitch scoop and delayed vibrato
+ // are shaped independently, so sustained tones never sound like a static sine wave.
+ const song=[[7,1.35],[9,.38],[7,.63],[4,1.51],[2,.48],[4,1.94],[-1,1.16],
+  [2,.65],[4,.48],[7,1.22],[12,.94],[9,.44],[7,2.24],[-1,1.7],
+  [9,1.18],[12,.47],[14,1.36],[12,.6],[9,.84],[7,1.7],[-1,.81],
+  [7,.91],[4,.42],[2,.69],[4,1.2],[2,.62],[0,2.38],[-1,3.7]]
+ function pipe(t,active){
+  if(heard!==active){
+   heard=active;flute.gain.setTargetAtTime(active?1:0,t,.054)
+   if(active){playAt=t+.1;phrase=0}
+  }
+  if(!active||playAt>t+.18)return
+  const [pitch,span]=song[phrase++%song.length],start=Math.max(t,playAt)
+  playAt=start+span
+  if(pitch<0)return
+  const hz=392*2**(pitch/12),end=start+span,osc=ac.createOscillator()
+  const lfo=ac.createOscillator(),depth=ac.createGain(),wind=ac.createGain(),amp=ac.createGain()
+  osc.setPeriodicWave(voice)
+  osc.frequency.setValueAtTime(hz*.955,start);osc.frequency.exponentialRampToValueAtTime(hz,start+.068)
+  osc.frequency.setTargetAtTime(hz*.99,end-.094,.042)
+  lfo.frequency.value=4.85+.22*Math.sin(phrase)
+  depth.gain.setValueAtTime(0,start);depth.gain.linearRampToValueAtTime(hz*.0065,start+span*.68)
+  lfo.connect(depth).connect(osc.frequency)
+  wind.gain.value=.13;breath.connect(wind).connect(amp)
+  osc.connect(amp).connect(flute)
+  amp.gain.setValueAtTime(.0001,start);amp.gain.linearRampToValueAtTime(.126,start+.063)
+  amp.gain.linearRampToValueAtTime(.091,end-.14);amp.gain.exponentialRampToValueAtTime(.0001,end+.032)
+  osc.onended=()=>{breath.disconnect(wind);amp.disconnect();wind.disconnect();depth.disconnect()}
+  for(const o of [osc,lfo]){o.start(start);o.stop(end+.045)}
+ }
  function update(S,camera,dt){
   if(!ac||ac.state!=="running")return
   let [u,d]=Pond.uv(camera.position),t=ac.currentTime
+  pipe(t,prefs.sound&&!S.paused&&!!presets[S.preset]?.flute&&camera.position.z<3000)
   instrument.gain.setTargetAtTime(prefs.music?prefs.volume:0,t,.04)
   master.gain.setTargetAtTime(prefs.sound?prefs.volume:0,t,.035)
   const a=camera.position,b=camera.getWorldDirection(new T.Vector3()),r=Pond.at(u,-4,127.6)

@@ -13,7 +13,7 @@ function dashboard(S,context){
   $('panel').hidden=!i
   $('hud').classList.toggle('open',!!i)
   if(i){
-   controls.release()
+   controls.release();if(i===5)mapView.locate()
    groups.forEach((el,k)=>el.open=i===k+1)
    $('groups').scrollTop=0
    if(i>0)groups[i-1].scrollIntoView({block:'start'})
@@ -37,6 +37,8 @@ function dashboard(S,context){
  on('fly',()=>{controls.fly(camera.position);close()})
  on('high',()=>{controls.fly(new T.Vector3(26100,camera.aspect>=1?30000:43100,9000));rig.yaw=0;rig.pitch=-1.569;rig.fov=61;close()})
  for(const [i,[name]] of stops.entries())button('stops',name,()=>controls.go(i))
+ const mapView=atlas(S,context)
+ groups[4].ontoggle=()=>{if(groups[4].open)mapView.locate()}
  function fields(id,specs,get,put){
   for(const [key,title,min,max,step=1,unit=''] of specs){
    const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output')
@@ -80,7 +82,7 @@ function dashboard(S,context){
  fields('position',[['x','向东',-18000,72000,1,'m'],['z','向南',-24000,42000,1,'m'],['y','海拔',80,100000,1,'m']],
   k=>Math.round(camera.position[k]),(k,v)=>{controls.fly(camera.position);rig.point[k]=v})
  fields('sounds',[['sound','环境声'],['music','琴声'],['volume','音量',0,1,.01],['recite','随诗吟诵']],
-  k=>S.sound[k],(k,v)=>{S.sound[k]=v;audio.start();if(k==='recite')audio.read(presets[S.preset].lines)})
+  k=>S.sound[k],(k,v)=>{S.sound[k]=v;if(k==='sound')muted=!v;audio.start();if(k==='recite')audio.read(presets[S.preset].lines)})
  on('read',()=>{S.sound.recite=true;audio.read(presets[$('poetry').value].lines)})
  for(const type of ['自动',...Object.keys(Climate.kinds)])option('weather',type,type)
  function weather(v){S.initialWeather=null;S.weather=v;S.manual={}}
@@ -125,10 +127,17 @@ function dashboard(S,context){
  input('poetry',poem)
  function launch(id,restore){
   controls.preset(id,restore)
+  if(restore&&presets[id].flute&&!muted)listen(true)
   if(restore){$('poetry').value=id;poem();audio.read(presets[id].lines)}
  }
  on('restore',()=>launch($('poetry').value,true));on('reset',()=>launch(S.preset,true));on('visit',()=>launch($('poetry').value,false))
- on('tour',()=>{if(film.running)film.take();else{launch($('poetry').value,true);film.start()}close()})
+ let muted=false
+ function listen(on){
+  S.sound.sound=on;muted=!on
+  if(on)audio.start()
+ }
+ for(const id of ['listenFilm','listenFlute'])on(id,()=>listen(!S.sound.sound))
+ on('tour',()=>{if(film.running)film.take();else{launch($('poetry').value,true);if(!muted)listen(true);film.start()}close()})
  function timeline(c,e){
   const id=[yearAxis,c.year,S.eventKey].join('/')
   if(year!==c.year){
@@ -156,8 +165,7 @@ function dashboard(S,context){
   $('trip').hidden=!guide.trip
   text('trip','古道　'+(guide.remaining/1000).toFixed(2)+' km　·　停止')
   text('south',guide.trip?'停止赶路':rig.point.z>13250?'骑回魏王堤':'骑往龙门')
-  $('plan').hidden=rig.point.z>530
-  $('waymark').setAttribute('cx',12+278*clamp(rig.point.z/13508,0,1))
+
   constellations()
   text('place',place);text('date',c.date);text('term',c.term)
   text('sky',a.type+' '+Math.round(a.temp)+'°')
@@ -169,13 +177,16 @@ function dashboard(S,context){
   text('ride',rig.mounted?'下马':'上马')
   text('mode',rig.scope?'望远镜':['第一人称','第三人称','飞行'][rig.mode])
   text('photo',rig.photo?'结束摄影':'摄影');text('walkToBridge',guide.label(rig.point))
-  text('tour',film.running?'接管':'观赏路线')
+  $('listenFlute').hidden=!presets[S.preset].flute||film.running||camera.position.z>=3000
+  text('listenFlute',S.sound.sound?'停笛':'听笛')
+  text('listenFilm',S.sound.sound?'静音':'听声')
+  text('tour',film.running?'接管':'情景演绎')
   $('hud').classList.toggle('fly',rig.mode===2)
   timeline(c,e)
   text('orbits','☉ '+h.sun.alt.toFixed(1)+'°　☾ '+h.moon.alt.toFixed(1)+'°')
   overlay()
   if($('panel').hidden)return
-  $('here').setAttribute('cx',clamp(45+x*.26,6,294));$('here').setAttribute('cy',clamp(96+d*.22-x*.022,6,198))
+  if(groups[4].open)mapView.sync()
   set('clock',fmt(c.seconds));set('dateInput',c.date);set('weather',S.weather)
   $('quality').selectedIndex=S.quality;$('day').max=c.length;set('day',c.doy)
   text('ordinal',c.doy+' / '+c.length)
