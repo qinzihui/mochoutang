@@ -1,0 +1,102 @@
+// Run against real Chromium. Use actual drags on both sides of midnight and New Year.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const out=path.resolve(process.env.SHOTS||'.','drum')
+fs.mkdirSync(out,{recursive:true})
+require('./browser.cjs')(async p=>{
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ await p.goto(require('url').pathToFileURL(path.resolve('luoqiao.html')).href+'?preset=libai')
+ await p.waitForFunction(()=>window.worldState&&worldState().frame>5)
+ const state=()=>p.evaluate(()=>worldState().state)
+ const shot=async name=>{await p.waitForTimeout(250);await p.screenshot({path:path.join(out,name+'.jpg'),quality:95})}
+ const press=async id=>p.locator('#'+id).click({timeout:10000})
+ const setTime=async(date,clock)=>p.evaluate(([d,t])=>{
+  for(const [id,value,event] of [['dateInput',d,'change'],['clock',t,'input']]){
+   const el=document.getElementById(id);el.value=value;el.dispatchEvent(new Event(event))
+  }
+ },[date,clock])
+ const drag=async(id,dx,dy=0)=>{
+  const {x,y,width,height}=await p.locator('#'+id).boundingBox(),cy=y+height/2
+  await p.mouse.move(x+width/2-dx/2,cy-dy/2);await p.mouse.down()
+  await p.mouse.move(x+width/2+dx/2,cy+dy/2,{steps:5});await p.mouse.up()
+  await p.waitForTimeout(140)
+ }
+ async function checkScale(){
+  // A missing half of the dial still gives a valid clock value.
+  const halves=await p.locator('#axis').evaluate(canvas=>{
+   const {width:w,height:h}=canvas,pixels=canvas.getContext('2d').getImageData(0,0,w,h).data
+   const halves=[0,0]
+   for(let i=0;i<w*h;i++)if(pixels[4*i+3]>100)halves[+(i%w>=w/2)]++
+   return halves
+  })
+  assert(Math.min(...halves)>150&&Math.min(...halves)/Math.max(...halves)>.55,halves)
+ }
+ await shot('clock');await checkScale()
+ await press('pause');await press('faster')
+ let a=await state();assert(a.paused&&a.rate===10)
+ await press('slower');await p.selectOption('#moveRate','4')
+ await p.keyboard.press(']');assert.equal((await state()).view.moveRate,8)
+ await p.keyboard.press('[')
+ await drag('view',60,52)
+ let b=await state();assert(b.view.yaw<a.view.yaw&&b.view.pitch>a.view.pitch)
+ await setTime('0823-12-31','23:59:55')
+ a=await state()
+ await drag('axis',-104)
+ b=await state()
+ assert.equal(b.calendar.date,'0824-01-01')
+ assert.deepEqual(b.view.point,a.view.point);assert.equal(b.view.yaw,a.view.yaw)
+ assert.equal(b.scrubbing,false);assert(b.paused)
+ await drag('axis',104)
+ assert.equal((await state()).time,a.time)
+ await press('axisMode')
+ await drag('axis',-186)
+ b=await state()
+ assert.equal(b.calendar.year,824);assert.equal(b.calendar.length,366)
+ assert.equal(b.calendar.seconds,a.calendar.seconds)
+ await shot('seasons');await checkScale()
+ await drag('axis',186);assert.equal((await state()).time,a.time)
+ await setTime('0824-02-28','14:15:16')
+ await p.locator('#axis').press('ArrowRight')
+ assert.equal((await state()).calendar.date,'0824-02-29')
+ await press('more');await p.locator('#groups details:nth-child(2) summary').click()
+ await drag('seasonDial',-42)
+ assert.equal((await state()).calendar.month,3)
+ await shot('panel')
+ await press('close');await press('axisMode')
+ await p.selectOption('#speed','3600')
+ const box=await p.locator('#axis').boundingBox()
+ await p.mouse.move(box.x+100,box.y+26);await p.mouse.down()
+ const held=await state()
+ await p.waitForTimeout(450)
+ assert((await state()).scrubbing);assert.equal((await state()).time,held.time)
+ await p.mouse.up();await p.waitForTimeout(360);assert((await state()).time>held.time)
+ await press('pause')
+ await p.setViewportSize({width:390,height:844})
+ const touch=await p.context().newCDPSession(p)
+ await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true})
+ const finger=(type,pts)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:pts})
+ const r=await p.locator('#axis').boundingBox(),y=r.y+22
+ a=await state()
+ await finger('touchStart',[{x:288,y}])
+ for(let x=258;x>=108;x-=30)await finger('touchMove',[{x,y}])
+ await finger('touchEnd',[])
+ b=await state();assert(b.time>a.time&&!b.scrubbing);assert.equal(b.view.yaw,a.view.yaw)
+ await shot('mobile-drag')
+ await press('axisMode');await shot('mobile-season')
+ await p.setViewportSize({width:1280,height:760})
+ await p.evaluate(()=>document.getElementById('stops').children[0].click())
+ await press('ride')
+ await p.selectOption('#moveRate','2')
+ await p.keyboard.down('w')
+ await p.waitForFunction(()=>worldState().state.view.velocity>0)
+ assert(Math.abs((await state()).view.velocity-4.2)<.001)
+ await p.keyboard.up('w')
+ await p.evaluate(()=>document.getElementById('stops').children[1].click())
+ await p.evaluate(()=>document.getElementById('south').click())
+ await p.selectOption('#moveRate','12')
+ const trip=await p.evaluate(()=>worldState())
+ assert(trip.trip&&trip.mounted&&trip.state.view.pace===12)
+ await press('trip')
+ console.log('Clock, year, leap day, drag, speed and touch OK')
+ assert.deepEqual(errors,[])
+},{viewport:{width:1280,height:760}}).catch(e=>{console.error(e);process.exitCode=1})

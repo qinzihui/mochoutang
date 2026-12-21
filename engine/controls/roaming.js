@@ -53,7 +53,12 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   let z=pointers.size===2?gap():0
   pointers.set(e.pointerId,e)
   if(z)rig.fov=clamp(rig.fov*z/Math.max(1,gap()),1,100)
-  else{rig.yaw+=(e.clientX-prev.clientX)*rig.fov*D/innerHeight;rig.pitch=clamp(rig.pitch-(e.clientY-prev.clientY)*rig.fov*D/innerHeight,-1.52,1.52)}
+  else{
+   // Original bridge interaction: drag the scenery, with sensitivity tied to the lens.
+   const sensitivity=1.08*rig.fov*D/innerHeight
+   rig.yaw-=(e.clientX-prev.clientX)*sensitivity
+   rig.pitch=clamp(rig.pitch+(e.clientY-prev.clientY)*sensitivity,-1.52,1.52)
+  }
   ui.dirty=true
  }
  canvas.onclick=event=>{if($('hud').hidden&&!dragged)hide(false);else if(!dragged)ui.pick?.(event.clientX,event.clientY)}
@@ -74,7 +79,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
  function explore(dt){
   const side=(keys.d||0)-(keys.a||0)+stick[0],ahead=(keys.w||0)-(keys.s||0)+stick[1]
   rig.yaw+=turn[0]*dt*1.6;rig.pitch=clamp(rig.pitch+turn[1]*dt*1.2,-1.52,1.52)
-  let speed=(rig.mode===2?Math.max(rig.speed,rig.point.y*.26):rig.mounted?2.1:1.72)*(keys.shift?rig.mode===2?7:2.2:1)
+  const speed=rig.moveRate*(rig.mode===2?Math.max(rig.speed,rig.point.y*.26):rig.mounted?2.1:1.72)*(keys.shift?rig.mode===2?7:2.2:1)
   rig.velocity=0;rig.graze=false
   if(side||ahead){ui.rise?.();guide.stop();rig.auto=false}
   if(turn[0]||turn[1])guide.freeLook()
@@ -82,7 +87,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
    held+=dt
    rig.graze=rig.auto&&held%27>23
    if(!rig.graze){
-    rig.velocity=guide.trip?(keys.shift?13:8):keys.shift?10:rig.auto?1.06:3.1
+    rig.velocity=guide.trip?(keys.shift?13:8):rig.moveRate*(keys.shift?10:rig.auto?1.06:3.1)
     let target=guide.advance(rig.point,rig.velocity*dt*(guide.trip?(rig.pace||1):1))
     if(target!=null){
      rig.yaw+=Math.atan2(Math.sin(target-rig.yaw),Math.cos(target-rig.yaw))*Math.min(1,dt*6)
@@ -99,10 +104,15 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
     next.y+=((keys.e||keys[" "]||0)-(keys.q||0)+lift+ahead*Math.sin(rig.pitch)*(Math.abs(rig.pitch)>1.5?0:1))*speed*dt
     next.y=clamp(next.y,Math.max(127.64,floor(next)+.14),100000);rig.point=next
    }else{
-    if(Route.canStep(rig.point,next.x,next.z)){
-     rig.point=next;ground()
-     rig.velocity=Math.hypot(side,ahead)*speed
+    // Sample the entire movement at high speed, including thin parapets and walls.
+    const distance=rig.point.distanceTo(next),steps=Math.ceil(distance/.32)
+    let travelled=0
+    for(let n=steps;n>0;n--){
+     const x=mix(rig.point.x,next.x,1/n),z=mix(rig.point.z,next.z,1/n)
+     if(!Route.canStep(rig.point,x,z))break
+     rig.point.set(x,rig.point.y,z);ground();travelled+=distance/steps
     }
+    if(dt)rig.velocity=travelled/dt
     if(rig.mounted){
      horse.position.copy(rig.point)
      if(rig.velocity)horse.rotation.set(0,-rig.yaw,0)
@@ -160,6 +170,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   const k=e.key.toLowerCase()
   if(k==='escape'){ui.rise?.();panel();hide(false);take();return}
   if(e.target.matches('input:not([type=range]):not([type=checkbox]),textarea')&&k.length===1)return
+  if(k==='['||k===']'){e.preventDefault();ui.stepMove(k==='['?-1:1);return}
   const action={h:'hide',p:'photo',m:'map',r:'ride',v:'mode',f:'wander',c:'low'}[k]
   if(action){e.preventDefault();$(action).click();return}
   if(k===' '||'wasdeq'.includes(k)){

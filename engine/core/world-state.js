@@ -1,10 +1,10 @@
 class WorldState {
  constructor(mobile){
-  this.view={point:new T.Vector3(),yaw:0,pitch:0,fov:57,eye:1.65,speed:65,mode:0,
+  this.view={point:new T.Vector3(),yaw:0,pitch:0,fov:57,eye:1.65,speed:65,moveRate:1,pace:1,mode:0,
    mounted:false,auto:false,lead:false,crouch:false,velocity:0,graze:false,scope:false,photo:false}
   this.sound={sound:false,music:false,recite:false,volume:.75}
   this.quality=mobile?0:1
-  this.rate=1;this.paused=false;this.clock=0;this.time=0;this.settle=0
+  this.rate=1;this.paused=false;this.scrubbing=false;this.clock=0;this.time=0;this.settle=0
   this.curve=true;this.refraction=true;this.city=true;this.tags=false;this.art=false
   this.adapt=82;this.lamps=86;this.snowline=940
   this.weather='自动';this.manual={};this.free=null
@@ -24,7 +24,7 @@ class WorldState {
  }
  at(s){if(Number.isFinite(s))this.seek(Math.floor(this.time/86400)*86400+s)}
  advance(dt){
-  const sim=this.paused?0:dt,elapsed=sim*this.rate
+  const sim=this.paused||this.scrubbing?0:dt,elapsed=sim*this.rate
   this.clock+=sim
   if(elapsed){
    this.time+=elapsed

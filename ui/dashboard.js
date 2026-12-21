@@ -101,7 +101,32 @@ function dashboard(S,context){
  const body=k=>k.startsWith('sun')?'sun':'moon'
  fields('celestial',[['sunAz','日方位',0,360,.1,'°'],['sunAlt','日高',-90,90,.1,'°'],['moonAz','月方位',0,360,.1,'°'],['moonAlt','月高',-90,90,.1,'°'],['phase','月面照亮',0,100,.1,'%']],
   k=>k==='phase'?S.sky.phase*100:S.sky[body(k)][angle(k)],(k,v)=>{const a=S.unlock();if(k==='phase')a.phase=v/100;else a[body(k)][angle(k)]=v})
- for(const n of [0,.1,1,10,60,360,1440,3600,86400])option('speed',n?n+'×':'暂停',n)
+ const rates=[.1,1,10,60,360,1440,3600,86400],moves=[.25,.5,1,2,4,8,12]
+ for(const n of [0,...rates])option('speed',n?n+'×':'暂停',n)
+ for(const n of moves){
+  option('moveRate',n+'×',n)
+  option('pace',n===1?'常速':'赶路 '+n+'×',n)
+ }
+ $('pace').value=rig.pace
+ function step(values,v,d){
+  return d>0?values.find(n=>n>v)??values.at(-1):values.findLast(n=>n<v)??values[0]
+ }
+ function moveRate(n){
+  if(guide.trip){rig.pace=n;$('pace').value=n}
+  else rig.moveRate=n
+  ui.dirty=true
+ }
+ input('moveRate',v=>moveRate(+v))
+ ui.stepMove=d=>moveRate(step(moves,guide.trip?rig.pace:rig.moveRate,d))
+ function adjustTime(d){
+  ui.rise?.()
+  S.rate=step(rates,S.rate,d)
+  ui.dirty=true
+ }
+ on('slower',()=>adjustTime(-1));on('faster',()=>adjustTime(1))
+ for(const [id,change] of [['speed',adjustTime],['moveRate',ui.stepMove]]){
+  $(id).onwheel=e=>{e.preventDefault();if(e.deltaY)change(-Math.sign(e.deltaY))}
+ }
  input('speed',v=>{S.paused=!+v;if(+v)S.rate=+v})
  on('pause',()=>S.paused=!S.paused)
  input('clock',v=>{if(v)S.at(v.split(':').reduce((a,n,i)=>a+n*[3600,60,1][i],0))})
@@ -112,11 +137,16 @@ function dashboard(S,context){
    if(S.rate>86400){S.rate=1;return}
    S.rate=S.calendar.length*86400/Number($('seconds').value);S.paused=false;close()
  })
- let yearAxis=false,key='',year=0
- function ordinal(d){S.seek(S.calendar.start+(d-1)*86400+S.calendar.seconds)}
- input('day',ordinal)
- input('axis',v=>yearAxis?ordinal(+v):S.at(+v))
- on('axisMode',()=>{yearAxis=!yearAxis;key=''})
+ const dial=timeDrum(S,ui,$('axis')),sideDial=timeDrum(S,ui,$('seasonDial'),true)
+ let yearAxis=false,year=0
+ input('day',v=>{
+  if(v&&$('day').validity.valid)S.seek(S.calendar.start+(Number(v)-1)*86400+S.calendar.seconds)
+ })
+ $('day').onblur=()=>$('day').value=S.calendar.doy
+ on('axisMode',()=>{
+  yearAxis=!yearAxis;dial.setSeason(yearAxis)
+  text('axisMode',yearAxis?'时刻':'季节')
+ })
  input('quality',()=>qualitySet($('quality').selectedIndex))
  for(const p of Object.values(presets))option('poetry',p.author+' · '+p.title,p.id)
  function poem(){
@@ -139,21 +169,14 @@ function dashboard(S,context){
  for(const id of ['listenFilm','listenFlute'])on(id,()=>listen(!S.sound.sound))
  on('tour',()=>{if(film.running)film.take();else{launch($('poetry').value,true);if(!muted)listen(true);film.start()}close()})
  function timeline(c,e){
-  const id=[yearAxis,c.year,S.eventKey].join('/')
   if(year!==c.year){
    year=c.year;$('terms').replaceChildren()
    for(const term of c.terms)button('terms',term.name,()=>S.seek(S.calendar.start+(term.at-1)*86400+1))
   }
-  if(key!==id){
-   key=id
-   text('axisMode',yearAxis?'时刻':'全年')
-   Object.assign($('axis'),{min:yearAxis?1:0,max:yearAxis?c.length:86399})
-   const ticks=yearAxis?c.terms.map(t=>[(t.at-1)/(c.length-1),t.name]):[0,4,8,12,16,20,24].map(h=>[h/24,String(h).padStart(2,'0')])
-   $('ticks').innerHTML=ticks.map(([x,v])=>'<i style="left:'+100*x+'%">'+v+'</i>').join('')
-   $('ticks').classList.toggle('year',yearAxis)
-   $('marks').innerHTML=yearAxis?'':[['rise','升'],['set','落']].filter(([k])=>e[k]!=null).map(([k,v])=>'<i style="left:'+e[k]/864+'%">'+v+' '+fmt(e[k],false)+'</i>').join('')
-  }
-  set('axis',yearAxis?c.doy:Math.floor(c.seconds))
+  text('reading',yearAxis?c.date:fmt(c.seconds))
+  text('solar','升 '+fmt(e.rise,false)+'　落 '+fmt(e.set,false))
+  dial.paint()
+  if(!$('panel').hidden&&groups[1].open)sideDial.paint()
  }
  ui.sync=t=>{
   if(!ui.last){$('poetry').value=S.preset;poem()}
@@ -172,7 +195,10 @@ function dashboard(S,context){
   $('freeFlag').hidden=!S.free
   text('time',fmt(c.seconds));text('pause',S.paused?'▷':'Ⅱ')
   if(S.rate>0&&!$('speed').querySelector('[value="'+S.rate+'"]'))option('speed','延时',S.rate)
-  $('speed').value=S.paused?0:S.rate
+  $('speed').value=S.rate
+  $('moveRate').value=guide.trip?rig.pace:rig.moveRate
+  $('slower').disabled=S.rate<=rates[0]
+  $('faster').disabled=S.rate>=rates.at(-1)
   text('play',S.rate>86400?'结束延时':'延时演变')
   text('ride',rig.mounted?'下马':'上马')
   text('mode',rig.scope?'望远镜':['第一人称','第三人称','飞行'][rig.mode])

@@ -11,12 +11,18 @@ const Sky=(()=>{
    t=Math.floor(wrap(t,day))
    return [t/3600,t/60%60,t%60].slice(0,seconds?3:2).map(x=>pad(Math.floor(x))).join(':')
  }
+ // Adjacent year labels are needed on either side of the fixed index.
+ const years=new Map()
  function yearInfo(year){
+   if(years.has(year))return years.get(year)
    const start=Date.UTC(year,0,1)/1000,length=(Date.UTC(year+1,0,1)/1000-start)/day
-   return {year,start,length,terms:terms.map((name,i)=>{
+   const result={year,start,length,terms:terms.map((name,i)=>{
     const event=A.SearchSunLongitude((285+15*i)%360,instant(start+(i*15-4)*day),24)
     return {name,at:(event.date/1000+zone-start)/day+1}
    })}
+   if(years.size>=5)years.delete(years.keys().next().value)
+   years.set(year,result)
+   return result
  }
  function calendar(t,prev){
    const date=new Date(t*1000),year=date.getUTCFullYear()
@@ -105,5 +111,5 @@ const Sky=(()=>{
    S.sky={sun,moon,phase,sidereal,mean,apparent,stage,daylight:Pond.smooth(-12,8,alt),
     rotation,stars:starsAt(rotation)}
  }
- return {update,calendar,format,day,wrap}
+ return {update,calendar,format,day,wrap,yearInfo}
 })()

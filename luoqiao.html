@@ -124,7 +124,7 @@ THE SOFTWARE.
 
 
 <canvas id="view" aria-label="唐代洛阳 · 天津桥与魏王堤，拖动环顾"></canvas><link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui/world.css?v=flute1">
+<link rel="stylesheet" href="ui/world.css?v=dial1">
 <div id="wait">正在铺展洛阳山河…</div>
 <div id="shut"></div><main id="hud">
 <button class="glass" id="lodge" hidden>夜宿 · 晨钟</button>
@@ -136,14 +136,22 @@ THE SOFTWARE.
 <div id="reel" class="glass" hidden><span id="chapter"></span><button id="listenFilm">声音</button><button id="pauseFilm">暂停</button><button id="leaveFilm">接管</button><i id="filmBar"></i></div>
 <div class="glass tools">
  <button id="walkToBridge"></button><button id="ride">上马</button><button id="mode">第一人称</button><button id="photo">摄影</button>
+ <label class="moveRate">移速<select id="moveRate" aria-label="移动倍率" title="移动倍率 · [ 减速，] 加速"></select></label>
 </div>
 <div id="left" class="stick"></div><div id="right" class="stick"></div>
 <div id="lift"><button aria-label="上升">＋</button><button aria-label="下降">−</button></div>
 <div class="glass timeline">
- <button id="pause" aria-label="播放或暂停">Ⅱ</button>
- <select id="speed" aria-label="时间倍率"></select>
- <div class="track"><span id="orbits"></span><div id="marks"></div><input type="range" id="axis" aria-label="时间轴" min="0" max="86399" step="1"><div id="ticks"></div></div>
- <button id="axisMode">全年</button>
+ <div class="dialHead">
+  <div class="rateBar">
+   <button id="pause" aria-label="播放或暂停">Ⅱ</button>
+   <button id="slower" aria-label="时间减速">−</button>
+   <select id="speed" aria-label="时间倍率" title="时间倍率"></select>
+   <button id="faster" aria-label="时间加速">＋</button>
+  </div>
+  <span id="solar"></span><output id="reading" aria-live="off"></output>
+  <div class="dialInfo"><span id="orbits"></span><button id="axisMode" aria-label="切换时刻和季节">季节</button></div>
+ </div>
+ <div class="dial"><canvas id="axis" tabindex="0" role="slider" aria-label="时刻" aria-describedby="dialHelp"></canvas></div>
 </div>
 <aside id="panel" class="glass" hidden>
  <div class="head"><strong>洛阳　/　世界仪表</strong><button id="close" aria-label="关闭">×</button></div>
@@ -157,7 +165,9 @@ THE SOFTWARE.
  <p>现代东八区仅用作统一标尺。公历向前延伸，非唐代历书日期。地方平太阳时按经度换算，真太阳时按太阳时角计算。</p>
  </details>
  <details><summary>02　季节与物候</summary>
- <label>全年<input id="day" type="range" min="1" max="365" step="1"><output id="ordinal"></output></label>
+ <label>年内第几天<input id="day" type="number" min="1" max="365" step="1"><output id="ordinal"></output></label>
+ <div class="dial inset"><canvas id="seasonDial" tabindex="0" role="slider" aria-label="季节" aria-describedby="dialHelp"></canvas></div>
+ <p id="dialHelp">向左拖刻度前进，向右拖回退。滚轮和方向键可微调，按住 Shift 慢拖。</p>
  <div id="terms"></div><p id="flora"></p>
  </details>
  <details><summary>03　天气与环境</summary>
@@ -180,7 +190,7 @@ THE SOFTWARE.
  <svg id="atlas" viewBox="0 0 342 238" aria-label="洛阳游览地图"></svg>
  <div class="row"><input id="findStop" type="search" placeholder="地名、诗名或作者" aria-label="搜索所有地点"><button id="locate">定位</button></div>
  <p hidden id="noStop">没有找到地点</p><div id="stops"></div>
- <p id="coord"></p><div class="row"><button id="south">骑往龙门</button><select aria-label="赶路倍率" id="pace"><option value="1">常速</option><option value="4">赶路 4×</option><option value="12">赶路 12×</option></select></div><p id="journey"></p>
+ <p id="coord"></p><div class="row"><button id="south">骑往龙门</button><select aria-label="赶路倍率" id="pace"></select></div><p id="journey"></p>
 
  <p>选择地点保留时间与气候。沿堤随行可往返天津桥，移动可接管。距离为直线距离，红色箭头表示当前位置与朝向。</p>
  <div id="geography"></div>
@@ -239,16 +249,17 @@ THE SOFTWARE.
 <script src="engine/controls/lodging.js"></script>
 <script src="engine/sound.js?v=flute1"></script>
 <script src="engine/astronomy/astronomy.browser.min.js"></script>
-<script src="engine/astronomy/sky.js"></script>
+<script src="engine/astronomy/sky.js?v=dial1"></script>
 <script src="engine/weather/climate.js"></script>
 <script src="engine/weather/particles.js"></script>
-<script src="engine/core/world-state.js"></script>
+<script src="engine/core/world-state.js?v=dial1"></script>
 <script src="engine/core/software.js"></script>
-<script src="engine/controls/roaming.js"></script>
+<script src="engine/controls/roaming.js?v=dial1"></script>
 <script src="worlds/tang-luoyang/regions.js?v=flute1"></script>
 <script src="presets/luoyang.js?v=flute1"></script>
 <script src="ui/atlas.js?v=flute1"></script>
-<script src="ui/dashboard.js?v=flute1"></script>
+<script src="ui/dial.js"></script>
+<script src="ui/dashboard.js?v=dial1"></script>
 <script src="poems/scrolls.js?v=flute1"></script>
 <script src="worlds/tang-luoyang/route.js"></script>
 <script src="poems/observation.js"></script>
