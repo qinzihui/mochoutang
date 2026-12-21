@@ -85,12 +85,12 @@ function dashboard(S,context){
   k=>S.sound[k],(k,v)=>{S.sound[k]=v;if(k==='sound')muted=!v;audio.start();if(k==='recite')audio.read(presets[S.preset].lines)})
  on('read',()=>{S.sound.recite=true;audio.read(presets[$('poetry').value].lines)})
  for(const type of ['自动',...Object.keys(Climate.kinds)])option('weather',type,type)
- function weather(v){S.initialWeather=null;S.weather=v;S.manual={}}
+ function weather(v){S.initialWeather=null;S.weather=v;S.manual={};S.history=null;S.settle=v==='雪'?1.6:0}
  input('weather',weather);on('autoWeather',()=>weather('自动'))
  fields('climate',[['temp','气温',-30,46,.5,' ℃'],['humidity','湿度',0,100,1,'%'],['wind','风速',0,14,.1,' m/s'],
   ['angle','风向',0,360,1,'°'],['cloud','云量',0,1,.01],['rain','降水',0,25,.1,' mm/h'],['fog','近地雾',0,100],
   ['vis','能见度',3,300,1,' km'],['snow','地面积雪',0,80,1,' cm'],['peak','山地积雪',0,120,1,' cm'],['ice','岸冰',0,1,.01],['wet','湿润度',0,1,.01]],
-  k=>S.memory[k]??S.air[k],(k,v)=>{if(k in S.memory){S.memory[k]=v;S.settle=0}else S.manual[k]=v})
+  k=>S.memory[k]??S.air[k],(k,v)=>{if(k in S.memory){S.memory[k]=v;S.settle=0}else {S.manual[k]=v;S.history=null}})
  on('real',()=>S.art=false);on('art',()=>S.art=true)
  on('free',()=>S.unlock());on('natural',()=>S.free=null)
  on('starAim',()=>{
@@ -185,7 +185,7 @@ function dashboard(S,context){
   if($('hud').hidden)return
   const c=S.calendar,a=S.air,e=S.events,h=S.sky,o=S.observer
   const [u,v]=local(rig.point.x,rig.point.z),[x,d]=Pond.uv(rig.point)
-  const place=Shangyang.name(rig.point)||Longmen.name(rig.point)||(Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山') :'洛阳盆地')
+  const place=Shangyang.name(rig.point)||Longmen.name(rig.point)||(Math.abs(u+56)<44&&Math.abs(v+166)<19?'桥北市集':null)||(Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山') :'洛阳盆地')
   $('trip').hidden=!guide.trip
   text('trip',(guide.road==='west'?'洛水北岸　':'古道　')+(guide.remaining/1000).toFixed(2)+' km　·　停止')
   $('west').hidden=guide.trip&&guide.road!=='west'

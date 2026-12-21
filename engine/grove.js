@@ -53,7 +53,10 @@ function grove(scene,light){
    if(i==6.)col=mix(col,vec3(.48,.15,.019),litter);
    if(i==8.)col=vec3(.18,.27,.05);
    if(i==9.)col=mix(vec3(.84,.046,.12),vec3(1.,.72,.65),r);
-   if(i==10.)col=mix(vec3(.08,.21,.022),vec3(.76,.063,.01),redLeaf);
+   if(i==10.){
+    float autumn=clamp(.54+.41*sin(vCoord.x*.51+vCoord.z*.17)+.3*(r-.5),0.,1.);
+    col=mix(vec3(.06,.18,.028),mix(vec3(.49,.075,.011),vec3(.88,.455,.058),autumn),redLeaf*(.67+.33*r));
+   }
    if(i==11.)col=mix(vec3(.02,.091,.041),vec3(.7,.77,.85),coverSnow*r);
    col*=vAttr.z;
    diffuseColor.rgb=col;
@@ -257,8 +260,8 @@ function grove(scene,light){
  for(let u=26;u<112;u+=6+R()*4)add(u,Pond.path(u)+3.9+R(),false,7.3+R()*3.4)
  for(let u=121;u<934;u+=11+R()*6)add(u,Pond.lip(u)-1.7-R()*.8,false,5.9+R()*3.4)
  // Group remote crowns in 80-metre sections so the whole avenue remains visible from the bridge.
- function companion(x,ever){
-   const root=Pond.at(x,Pond.far(x)+8),h=5+R()*3,tip=root.clone().add(vec(0,h,0))
+ function companion(x,ever,root=Pond.at(x,Pond.far(x)+8)){
+   const h=5+R()*3,tip=root.clone().add(vec(0,h,0))
    wood(root,tip,.176,.032,7)
    for(let i=0;i<32;i++){
     const a=i*2.4,k=i/32,v=root.clone().lerp(tip,.38+.6*k)
@@ -266,6 +269,25 @@ function grove(scene,light){
     wood(v,end,.056,.018,4)
     for(let j=0;j<24;j++)blade(end.clone().lerp(v,R()*.84),polar(j,.59,.12+R()*.68),polar(j+1.57,.18,.23),ever?11:10,R(),.03)
    }
+ }
+ // Roadside trees use denser small leaf sprays near the street and simpler crowns across a ward.
+ function streetTree(root,h,near){
+  const fork=root.clone().add(vec(.16,h*.38,.06)),top=root.clone().add(vec(-.18,h*.86,.23))
+  wood(root,fork,h*.036,h*.023,7);wood(fork,top,h*.023,.026,6)
+  for(let j=0;j<(near?15:7);j++){
+   const k=j/(near?15:7),a=2.4*j+R()*.7
+   const joint=fork.clone().lerp(top,k),b=joint.clone().add(polar(a,h*(.16+.19*R())*(1-.48*k),h*(.1+R()*.12)))
+   wood(joint,b,h*.012,.021,4)
+   for(let i=0;i<(near?6:3);i++){
+    const end=b.clone().add(polar(a+i*2.29,(.04+.14*R())*h,h*(.19*R()-.07)))
+    if(near)wood(b,end,.029,.009,3)
+    for(let l=0;l<(near?17:7);l++){
+     const angle=l*2.39+R(),p=end.clone().lerp(b,R()).add(polar(angle,.13+R()*.35,R()*.62-.28))
+     const r=near?.18+R()*.19:.58+R()*.52
+     blade(p,polar(angle,r,r*(R()-.42)),polar(angle+1.57,r*.55,r*.19),10,R(),.047,.71+R()*.39)
+    }
+   }
+  }
  }
  function skyline(t){
   seed=t.seed
@@ -296,7 +318,7 @@ function grove(scene,light){
  }
  for(const sign of [-1,1])for(const z of [-32,25,63,77]){
   for(const x of [16,39,69,89]){
-   const o=Shangyang.at(sign*(x+R()*5),z+R()*4)
+   const o=Shangyang.at(sign*((x===89?81:x)+R()*4),z+R()*4)
    west.push({u:Shangyang.U+sign*x,o,h:6+R()*5,peach:x<60||z<0,seed:Math.floor(1e8*R())})
   }
  }
@@ -367,6 +389,43 @@ function grove(scene,light){
   }
   if(Math.abs(pos.y-130)<100&&Math.abs(Pond.uv(pos)[1]-Pond.path(x))<100)
   for(let u=96;u<945;u+=16)if(Math.abs(u+8-x)<[16,28,42][quality])ensure('g'+quality+'_'+u,()=>{seed=u;verge(u,quality)})
+  const marketDist=pos.distanceTo(NorthMarket.at(0,0))
+  if(marketDist<570)ensure('marketTrees'+(marketDist<96),()=>{
+   seed=421
+   for(let i=-4;i<=8;i++){
+    const x=10*i+1.4*R()
+    if(x>41&&x<70)continue
+    streetTree(NorthMarket.at(x,10.5+R(),-.12),6+R()*3,marketDist<96)
+    streetTree(NorthMarket.at(x,-15.8+R(),-.12),7+R()*5,false)
+   }
+   for(let j=0;j<22;j++)streetTree(NorthMarket.at(-42-R()*37,15-R()*35,-.12),6+R()*6,false)
+  })
+  // Stream planted courtyards by ward. Leave both street axes and all house lots clear.
+  const [cu,cv]=local(pos.x,pos.z)
+  for(const {u,v,pattern} of wards){
+   if(Math.hypot(u-cu,v-cv)>(quality===0?680:1050)||Math.abs(v)<510)continue
+   ensure('gardens:'+u+','+v,()=>{
+    seed=(u*71+v*97)>>>0
+    for(let a=-4;a<=4;a++)for(let b=-5;b<=5;b++){
+     if(!a||!b||!gardenPlot(a,b,pattern))continue
+     const count=3+Math.floor(3*R())
+     for(let k=0;k<count;k++){
+      const i=u+a*56+R()*32-16,j=v+b*43+R()*23-11
+      if(Math.abs(j-river(i))<width(i)+18)continue
+      const [x,z]=world(i,j)
+      streetTree(vec(x,ground(x,z)-.28,z),7+R()*9,false)
+     }
+    }
+   })
+  }
+  if(marketDist<1100)ensure('avenue',()=>{
+   seed=144
+   for(const sign of [-1,1])for(let j=0;j<33;j++){
+    const u=sign*(18+R()*6),v=165+j*12.5+R()*3
+    const [x,z]=world(u,v)
+    streetTree(vec(x,ground(x,z)-.3,z),6+R()*5,false)
+   }
+  })
   if(pos.distanceTo(Pond.at(418,143))<1150)ensure('grove',()=>{seed=184;for(let x=113;x<916;x+=10+R()*16)companion(x,R()<.44)})
   for(let [id,m] of slots)if(!live.has(id)){scene.remove(m);m.geometry.dispose();slots.delete(id)}
  }

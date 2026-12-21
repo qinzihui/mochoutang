@@ -17,7 +17,7 @@ class WorldState {
  get movement(){const v=this.view;return v.mode===2?'飞行':v.mounted?'骑马':v.lead?'牵马':v.crouch?'蹲下':v.velocity>2?'奔跑':'步行'}
  seek(t){
   if(!Number.isFinite(t))return
-  if(Math.abs(t-this.time)>86400)this.settle=48
+  if(Math.abs(t-this.time)>=86400){this.settle=1.6;this.history=null}
   this.time=t;this.calendar=Sky.calendar(t,this.calendar)
  }
  date(str){
@@ -43,7 +43,7 @@ class WorldState {
   this.weather='自动';this.manual={}
   this.initialWeather={at:this.time,type:p.weather,air:p.air}
   Object.assign(this.memory,{snow:0,peak:0,ice:0,wet:0,heat:10},p.memory)
-  this.settle=0;this.free=p.astronomy?structuredClone(p.astronomy):null
+  this.settle=0;this.history=null;this.free=p.astronomy?structuredClone(p.astronomy):null
   this.rate=1;this.paused=false
   Climate.update(this,0,0)
  }

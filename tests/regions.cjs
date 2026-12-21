@@ -17,14 +17,29 @@ require('./browser.cjs')(async p=>{
  assert.equal(await p.evaluate(()=>worldState().state.preset),'bai')
  const sizes=await p.evaluate(async()=>{
   const $=id=>document.getElementById(id)
+  const waitFor=async ready=>{
+   const start=performance.now()
+   do{
+    await new Promise(requestAnimationFrame)
+    if(ready())return
+   }while(performance.now()-start<15000)
+   throw Error('Timed out loading regions '+worldState().areas+' at '+worldState().uv)
+  }
   const cycle=async()=>{
+   $('stops').children[42].click()
+   await waitFor(()=>worldState().areas.includes('northMarket')&&NorthMarket.letter)
+   if(!worldState().areas.includes('northMarket')||!NorthMarket.letter)throw Error('Street not loaded')
    $('stops').children[39].click()
-   await new Promise(r=>setTimeout(r,950))
+   await waitFor(()=>worldState().areas.includes('shangyang')&&Shangyang.oriole)
+   if(worldState().areas.includes('northMarket'))throw Error('Street still loaded')
    if(!worldState().areas.includes('shangyang'))throw Error('Palace not loaded')
    $('high').click()
    await new Promise(r=>setTimeout(r,420))
    $('stops').children[1].click()
-   await new Promise(r=>setTimeout(r,1400))
+   // stats is sampled only once a second. Require a frame from the returned scene.
+   const returned=worldState().frame
+   await waitFor(()=>window.stats?.frame>=returned+6)
+   if(worldState().areas.includes('northMarket'))throw Error('Street still loaded at the dike')
    if(worldState().areas.includes('shangyang'))throw Error('Palace still loaded')
    return [stats.geometries,stats.textures,JSON.stringify(installs)]
   }
@@ -38,5 +53,6 @@ require('./browser.cjs')(async p=>{
  assert(Math.max(...sizes.map(t=>t[0]))-Math.min(...sizes.map(t=>t[0]))<15)
  assert.equal(files.filter(f=>f.includes('rocks.js')).length,1)
  assert.equal(files.filter(f=>f.includes('/shangyang/palace.js')).length,1)
+ assert.equal(files.filter(f=>f.includes('/market/letter.js')).length,1)
  assert.deepEqual(errors,[])
 },{viewport:{width:780,height:480}}).catch(e=>{console.error(e);process.exitCode=1})

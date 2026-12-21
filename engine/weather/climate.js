@@ -1,4 +1,4 @@
-// Integrate weather in sub-hour steps. A seek changes the forcing, never the stored snow/ice.
+// Integrate weather in half-hour steps. Date jumps rebuild recent history and ease into it.
 const Climate=(()=>{
  const smooth=Pond.smooth
  const kinds={晴:[.12,0,42,195,1.2],多云:[.55,0,64,108,2.4],薄雾:[.48,0,93,22,.7],雨:[.9,4,92,14,3],雷雨:[.99,15,96,8,7],雪:[.84,2,87,21,2.2]}
@@ -33,7 +33,7 @@ const Climate=(()=>{
     const initial=S.initialWeather
     const blend=initial?smooth(4,18,Math.abs(t-initial.at)/3600):1
     if(initial)add(initial.type,1-blend,initial.air)
-    const wet=smooth(-1.14,-1.58,wave),cold=smooth(2,-1,temp),storm=smooth(.45,.68,heat)
+    const winter=smooth(-.58,-.96,heat),wet=smooth(-1.14+winter*.55,-1.58+winter*.5,wave),cold=smooth(2,-1,temp),storm=smooth(.45,.68,heat)
     const cloudy=smooth(-.34,-.88,wave)
     const mist=smooth(1.32,1.86,wave)*smooth(6,3,Math.abs(Sky.wrap(hour+7,24)-12))
     add('雪',blend*wet*cold)
@@ -42,6 +42,10 @@ const Climate=(()=>{
     add('多云',blend*(1-wet)*cloudy)
     add('薄雾',blend*(1-cloudy)*mist)
     add('晴',blend*(1-cloudy)*(1-mist))
+    // Short overnight flurries can leave a thin cover even between wet fronts.
+    const flurry=blend*winter*smooth(1,-3,air.temp)*smooth(.02,.82,Math.cos(t/86400*1.68))*(1-wet)
+    air.rain+=.98*flurry;air.cloud=mix(air.cloud,.73,flurry)
+    if(flurry>.4)air.type='雪'
     const p=S.view.point
     const valley=smooth(10600,11800,p.z)*smooth(15100,13800,p.z)*smooth(1500,180,Math.abs(p.x-Longmen.yi(p.z)))
     const coldAir=valley*smooth(7,1,Math.abs(hour-4))*smooth(350,169,p.y)
@@ -50,26 +54,33 @@ const Climate=(()=>{
    }
    return Object.assign(air,S.manual)
  }
+ function integrate(S,m,total){
+   for(let left=total;left>0;left-=1800){
+    const h=Math.min(1800,left)/3600
+    const {temp,rain,humidity}=forcing(S,S.time-left+1800*h)
+    m.heat=mix(m.heat,temp,1-Math.exp(-h/18))
+    const gain=temp<1?rain*.24:0,thaw=Math.max(0,temp*.027)
+    m.snow=clamp(m.snow*Math.exp(-h/228)+(gain-thaw)*h,0,85)
+    m.peak=clamp(m.peak*Math.exp(-h/750)+((temp<9?rain:0)*.38-Math.max(0,temp-8)*.04)*h,0,120)
+    m.ice=clamp(m.ice+(Math.max(0,-m.heat)*.006-Math.max(0,m.heat)*.012)*h,0,1)
+    m.wet=clamp(m.wet+h*((temp>0?rain:0)*.16+Math.min(thaw,m.snow)*.14-(100-humidity)*.00064),0,1)
+   }
+ }
  function update(S,elapsed,real){
    S.plants=plants(S.calendar)
    S.air=forcing(S,S.time)
    const m=S.memory
-   // Seek through the previous 48 h progressively. Pause freezes ongoing accumulation, not a pending reconstruction.
-   let total=Math.max(0,elapsed)
-   if(S.settle>0){
-    const hours=Math.min(real*9,S.settle)
-    total+=hours*3600;S.settle-=hours
-   }
-   for(let left=total;left>0;left-=1800){
-    const h=Math.min(1800,left)/3600
-    const {temp,rain,humidity}=forcing(S,S.time-S.settle*3600-left+1800*h)
-    m.heat=mix(m.heat,temp,1-Math.exp(-h/18))
-    const gain=temp<1?rain*.76:0,thaw=Math.max(0,temp*.077)
-    m.snow=clamp(m.snow+(gain-thaw)*h,0,85)
-    m.peak=clamp(m.peak+((temp<9?rain:0)*.9-Math.max(0,temp-8)*.04)*h,0,120)
-    m.ice=clamp(m.ice+(Math.max(0,-m.heat)*.006-Math.max(0,m.heat)*.012)*h,0,1)
-    m.wet=clamp(m.wet+h*((temp>0?rain:0)*.16+Math.min(thaw,m.snow)*.14-(100-humidity)*.00064),0,1)
-   }
+   // Do not repeatedly add the same storm while the seasonal dial is moving.
+   if(S.settle>0&&!S.scrubbing){
+    if(!S.history){
+     S.history={snow:0,ice:0,heat:S.air.temp,peak:0,wet:0}
+     integrate(S,S.history,S.weather==='自动'?14*86400:86400)
+    }else integrate(S,S.history,elapsed)
+    const w=Math.min(1,real/S.settle)
+    for(const key in S.history)m[key]=mix(m[key],S.history[key],w)
+    S.settle=Math.max(0,S.settle-real)
+    if(!S.settle)S.history=null
+   }else if(elapsed>0)integrate(S,m,elapsed)
    S.water={level:127.5+.18*S.plants.peach+.085*S.plants.summer+.06*m.wet,ice:m.ice}
    S.frost=smooth(2,-4,S.air.temp)*smooth(4,-3,m.heat)
  }

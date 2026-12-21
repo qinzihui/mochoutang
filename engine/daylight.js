@@ -95,6 +95,14 @@ function daylight(scene,renderer,camera,maps){
      float x=p.x-.113054*p.y-smoothstep(4200.,5400.,p.y)*(45.*sin(p.y*.002)+17.*sin(p.y*.004));
      road=max(road,1.-smoothstep(2.7,3.8,abs(x)+n));
     }
+    vec2 town=vec2(.99367*p.x-.11234*p.y,.11234*p.x+.99367*p.y);
+    if(coord.y>131.&&abs(town.x)<5100.&&abs(town.y)<3660.){
+     vec2 blocks=abs(mod(vec2(abs(town.x)-50.,town.y)+vec2(274.,258.),vec2(548.,516.))-vec2(274.,258.));
+     float lanes=min(min(blocks.x,blocks.y),abs(town.x)*.43);
+     if(town.x> -158.&&town.x<81.)lanes=min(lanes,abs(town.y+161.));
+     if(abs(town.x+1800.)>122.||abs(town.y-266.)>105.)
+      road=max(road,1.-smoothstep(2.5,5.5,lanes+n*1.15));
+    }
     float green=smoothstep(.1,.78,grass+.5*n-.25);
     vec3 grass=mix(vec3(.39,.27,.11),vec3(.115,.158,.043),green);
     vec3 dirt=mix(vec3(.19,.111,.06),vec3(.53,.39,.25),n*.66+grit*.26);
@@ -150,7 +158,7 @@ function daylight(scene,renderer,camera,maps){
     detail.rough=mix(detail.rough,.42,wet*topFace*.65);
     if(architecture && coord.y<270.){
       float roof=step(1.9,code.x)*step(code.x,2.1);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.88,.97),topFace*coverSnow*(.32+.68*roof));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.88,.97),topFace*coverSnow*(.64+.36*roof));
     }`)
    finishSurface(sh)
   }
@@ -228,7 +236,7 @@ function update(S){
   const flash=a.type==='雷雨'?Math.pow(Math.max(0,Math.sin(clock*.94)),320):0
   const day=.025+.069*lunar+.975*k+.38*flash
   const values={moonK:lunar,moonR:.000011613/Math.max(.001,moon.distance),phase,discK:Pond.smooth(-4,1,sun.alt),
-   paintAge:Pond.smooth(760,880,S.calendar.year),cloudK:a.cloud,snow:Math.max(m.peak,m.snow),coverSnow:Pond.smooth(0,7,m.snow),lineH:S.snowline,bend:S.bend/12742000,
+   paintAge:Pond.smooth(760,880,S.calendar.year),cloudK:a.cloud,snow:Math.max(m.peak,m.snow),coverSnow:Pond.smooth(0,3.8,m.snow),lineH:S.snowline,bend:S.bend/12742000,
    lamps:S.lamps/100,ice:S.water.ice,level:S.water.level-127.5,frost:S.frost,wet:m.wet,grass:p.grass,
    tick:clock,spring:p.willow,gold:g,daylightK:day,mistK:fog,leafPeach:p.peachLeaf,bloom:p.peach,
    goldLeaf:p.gold,litter:p.litter,petals:p.petals,peony:p.peony,reed:p.reed,maple:p.maple,redLeaf:p.red}

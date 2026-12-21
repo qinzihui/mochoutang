@@ -2,7 +2,7 @@
 function atlas(S,{$,stops,controls}){
  const svg=$('atlas'),list=$('stops'),tabs=$('regions'),search=$('findStop')
  const groups=[
-  ['洛阳',100,45,666,[0,1,2,3,8,9,6,34,35,10,36],[ [0,-30,-30],[34,-40,30],[9,32,42],[10,47,-2] ]],
+  ['洛阳',100,45,666,[0,1,2,3,8,9,6,34,35,10,36,42,43],[ [42,-44,22],[0,-30,-30],[34,-40,30],[9,32,42],[10,47,-2] ]],
   ['魏王堤',254,94,367,[0,1,2,3,4,7,5],[[4,-23,-39],[1,46,-35],[2,-30,36],[5,-25,40]]],
   ['伊阙',1420,12170,1920,[12,13,14,21,23,24,25,26,27,28,29,30,31],[[30,-62,2],[26,-55,-6],[13,-61,3],[21,41,22]]],
   ['奉先寺',1070,13480,206,[15,16,17,18,19,20,22,32,33],[[22,5,-20],[16,-5,-16],[15,37,-1],[18,-22,12],[17,30,4]]],
@@ -23,7 +23,7 @@ function atlas(S,{$,stops,controls}){
   const q=search.value.trim()
   let hits=0
   stops.forEach(([name],i)=>{
-   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':i<36?'李白':'雍陶上阳宫')
+   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':i<36?'李白':i<42?'雍陶上阳宫':'张籍桥北秋思')
    const b=list.children[i]
    b.hidden=q?!(name+aliases).includes(q):!groups[current][4].includes(i)
    if(!b.hidden)hits++
@@ -56,6 +56,7 @@ function atlas(S,{$,stops,controls}){
    poly(shore(-1).concat(shore(1).reverse()),bank,1,water)
    const pool=fn=>sample(74,700,u=>world(u,Pond.bank(u)+fn(u)))
    poly(pool(Pond.lip).concat(pool(Pond.far).reverse()),bank,1,water)
+   if(!index)poly([world(-110,-162),world(0,-162)],road,2)
    poly([world(0,-380),world(0,480)],road,3)
    poly(sample(0,600,u=>world(u,Pond.bank(u)+Pond.path(u))),road,2)
    label(index?87:257,67,'洛　水','#a9d8cf',13)

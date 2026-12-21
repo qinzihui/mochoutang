@@ -1,3 +1,22 @@
+// The market occupies the block north of the western riding path. Distances in metres.
+const NorthMarket=(()=>{
+ const U=-56,V=-166,H=133.58,project=(x,z)=>world(U+x,V+z)
+ const at=(x,z,h=0)=>{const [a,b]=project(x,z);return new T.Vector3(a,H+h,b)}
+ const shops=[[-27,14,4.5],[-11,16,4.1],[0,6,3.8],[11,15,4.6],[24,10,4],[37,13,5]]
+ const inns=[[-26,13,1],[-9,15,1],[8,13,2],[23,11,1],[35,9,1]]
+ const stalls=[-26,-16,-10,-6,8,13,23,31,38],lodges=[-27,-8,13,32],eateries=[77,99,122,145]
+ function blocked(u,v){
+  const x=u-U,z=v-V
+  if(x< -35||x>155||z< -31||z>26)return false
+  return z>15&&z<25&&inns.some(([a,w])=>Math.abs(x-a)<w/2+.25)||
+   z< -.85&&z> -12.7&&shops.some(([a,w])=>Math.abs(x-a)<w/2+.17)||
+   z< -18&&lodges.some(a=>Math.abs(x-a)<8.2)||
+   z<1.5&&z> -11.5&&eateries.some(a=>Math.abs(x-a)<9.2)||
+   z>.08&&z<1.04&&x> -1.64&&x<.22||
+   z>.35&&z<1.94&&stalls.some(a=>Math.abs(x-a)<1.88)
+ }
+ return {U,V,H,project,at,blocked,shops,inns,stalls,lodges,eateries}
+})()
 // Coordinates use east, altitude, south. Registrations own only their optional detail layers.
 function landmarks(){
  const V=T.Vector3,A=Pond.at,L=Pond.path,along=(u,y)=>A(u,L(u),y)
@@ -18,7 +37,10 @@ function landmarks(){
  return stops.concat(Longmen.stops(),[
   ['桥南听笛',A(-58,-28,138),A(-21,28,141),{fly:true,fov:46}],
   ['月下东望',A(7,-52),A(143,-21,163),{fov:42}]
- ],Shangyang.stops())
+ ],Shangyang.stops(),[
+   ['秋思寄书',NorthMarket.at(.3,3.55),NorthMarket.at(-.08,.35,1.2),{fov:43}],
+   ['桥北市集',NorthMarket.at(15,6),NorthMarket.at(-9,1,1.8),{fov:53}]
+ ])
 }
 class RegionSet {
  constructor(){this.rows=new Map()}
@@ -41,7 +63,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path+(path.includes('/shangyang/')?'?v=court2':'?v=yong1')
+  file.src=path+((/\/(shangyang|market)\//.test(path))?'?v=autumn1':'?v=yong1')
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)
@@ -88,5 +110,8 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
  area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','altar','garden'])
  const palace='/worlds/tang-luoyang/regions/shangyang/'
  area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'oriole'],null,()=>Shangyang.build)
+ const market='/worlds/tang-luoyang/regions/market/'
+ const p=NorthMarket.at(0,0)
+ area('northMarket',p.x,p.z,315,['timber',market+'street',market+'letter'],null,()=>NorthMarket.build)
  // Register additional regions here. Load large geometry only from create().
 }

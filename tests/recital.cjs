@@ -21,7 +21,8 @@ require('./browser.cjs')(async p=>{
   },id)
   for(let i=0;i<(id==='yong'?12:8);i++){
    const view=await p.evaluate(async i=>{
-    window.jump=i?15000:8000
+    const dt=worldState().state.preset==='zhang'?10000:15000
+    window.jump=i?dt:dt*.55
     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)
     return worldState().state.view
    },i)

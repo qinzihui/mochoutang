@@ -12,7 +12,7 @@ const Route=(()=>{
  }
  function canStep(p,x,z,city=true){
   const [u,v]=local(x,z),[a,b]=local(p.x,p.z)
-  if(city&&Shangyang.blocked(u,v))return false
+  if(city&&(Shangyang.blocked(u,v)||NorthMarket.blocked(u,v)))return false
   if(city&&Math.abs(v)<=110&&Math.abs(u)<24){
    if(Math.abs(u)>9.45&&Math.abs(u)<10.3)return false
    if(Math.abs(b)<=110&&deck(a,b)!==deck(u,v))return false

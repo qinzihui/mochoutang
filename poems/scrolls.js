@@ -59,6 +59,9 @@ function filmDirector(S,camera,actors,garden,guide,$){
    if(horseShot==='saddle'){pos.copy(horse.position);pos.y+=2.59;focus=along(x-15,130.15)}
    else {focus=horse.position.clone().add(new V(-.5,.32,0));pos.copy(focus).add(new V(.06,.13,2.28))}
   }
+  // Each two-person shot can reserve a minimum horizontal field on narrow screens.
+  const framing=p.minAspect?.[i]
+  if(framing>camera.aspect)pos.sub(focus).multiplyScalar(framing/camera.aspect).add(focus)
   camera.position.copy(pos);camera.rotation.order="YXZ";camera.lookAt(focus);camera.fov=target==='ducks'&&camera.aspect<1?62:mix(zoom,p.shots[i][5]??zoom-2,q)
   if(camera.aspect<1&&p.scenes)camera.fov=Math.min(96,camera.fov*1.35)
   rig.point.copy(pos);rig.yaw=-camera.rotation.y;rig.pitch=camera.rotation.x;rig.fov=camera.fov

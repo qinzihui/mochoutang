@@ -4,6 +4,17 @@ const world=(u,v)=>[u*c+v*s,v*c-u*s],local=(x,z)=>[x*c-z*s,z*c+x*s]
 const peaks=[{name:'少室山',x:44070,z:20940,y:1489,base:500},{name:'太室山',x:53670,z:17010,y:1472,base:500}]
 const river=u=>-0.105*u-340*Math.tanh((u/1050)**3)+670*Math.tanh((u/2700)**3)-220*Math.sin(u/1090)**3
 const width=u=>98+60*(1-Math.exp(-u*u/480000))+25*Math.sin(u/800)
+// Keep the reserved garden lots and their trees on the same ward plan.
+const wards=(()=>{
+ const rows=[]
+ for(let i=-4;i<9;i++)for(let j=-6;j<7;j++){
+  let u=(i+.5)*548+(i>=0?50:-50),v=(j+.5)*516
+  if(u<-1038&&v<1400||u<1160&&j<0||Math.abs(v-river(u))<width(u)+230)continue
+  rows.push({u,v,pattern:(i*137+j*47)&7})
+ }
+ return rows
+})()
+const gardenPlot=(a,b,k)=>((a*37+b*17+a*b*3+k*31)&15)===0||k===1&&a===3||k===4&&b===-2
 function dem(x,z){
  let a=clamp((x+18000)/30,0,2999.99999),b=clamp((z+24000)/30,0,2199.99999),i=Math.floor(b)*3001+Math.floor(a)
  return mix(mix(data[i],data[i+1],a%1),mix(data[i+3001],data[i+3002],a%1),b%1)
@@ -99,6 +110,14 @@ function build(city,mat,profile){
   }
  }
  function roof(x,y,z,w,d,h,detail=false,t=1){
+  if(!detail&&d>w){
+   const r=d*.5-w*.36
+   for(const j of [-1,1]){
+    quad([x+j*w/2,y,z-d/2],[x+j*w/2,y,z+d/2],[x,y+h,z+r],[x,y+h,z-r],2,t)
+    tri([x-w/2,y,z+j*d/2],[x+w/2,y,z+j*d/2],[x,y+h,z+j*r],2,t)
+   }
+   return
+  }
   let l=Math.max(.1,w/2-d*.36),n=detail==='bank'?5:detail?8:1,k=detail==='bank'?2:detail?4:1
   for(let sign of [-1,1]){
    for(let side=0;side<2;side++){
@@ -315,38 +334,93 @@ function build(city,mat,profile){
  box(0,gateY+8,3634,49,1.2,18.4,0)
  flush()
  hall(0,3634,41,14,2,'定鼎门城楼','bank',gateY+9)
+ // Clip the entire wall run against the wet footprint, including the tile cap
+ // and enough space on the north bank to ride past the western rampart.
  function wall(x,z,X,Z,h,name,w=3){
-  let n=Math.ceil(Math.hypot(X-x,Z-z)/58)
-  for(let i=0;i<n;i++){
-   let u=x+(X-x)*(i+.5)/n,v=z+(Z-z)*(i+.5)/n
-   if(Math.abs(v-river(u))<width(u)+12)continue
-   let y=ground(...world(u,v))
-   set(name,u,v,y+h,y)
-   box(u,y-2,v,Math.abs(X-x)/n+w,h+2,Math.abs(Z-z)/n+w,1,.74)
-   box(u,y+h,v,Math.abs(X-x)/n+w+.7,.44,Math.abs(Z-z)/n+w+.7,2)
+  const length=Math.hypot(X-x,Z-z),dx=(X-x)/length,dz=(Z-z)/length
+  const ward=name==='里坊围墙',cap=ward?.25:.44
+  function dry(t){
+   const u=x+t*dx,v=z+t*dz,offset=v-river(u),d=offset-width(u)
+   const reserve=offset<0&&u<0&&u>=-1820?40:12
+   if(Math.abs(offset)-width(u)<reserve+w*.8)return false
+   if(u>42&&u<1010&&d>0&&d<Pond.far(u)+16)return false
+   return true
   }
-  flush()
+  function course(a,b,y,rise,r,material,tint){
+   const pt=(t,k,Y)=>[x+dx*t-dz*k*r,Y,z+dz*t+dx*k*r]
+   const A=pt(a,-1,y),B=pt(a,1,y),C=pt(b,1,y),E=pt(b,-1,y)
+   const P=pt(a,-1,y+rise),Q=pt(a,1,y+rise),R=pt(b,1,y+rise),L=pt(b,-1,y+rise)
+   quad(P,Q,R,L,material,tint);quad(A,B,Q,P,material,tint);quad(B,C,R,Q,material,tint)
+   quad(C,E,L,R,material,tint);quad(E,A,P,L,material,tint)
+  }
+  let start=null
+  const n=Math.ceil(length/3)
+  for(let i=0;i<=n;i++){
+   const t=length*i/n
+   if(i<n&&dry(t)&&dry(length*(i+1)/n)){
+    if(start===null)start=t
+    if(t-start<54)continue
+   }
+   if(start===null)continue
+   const mid=(start+t)/2,u=x+dx*mid,v=z+dz*mid,y=ground(...world(u,v))
+   set(name,u,v,y+h,y)
+   course(start,t,y-2,h+2,w/2,1,ward?.92:.74)
+   course(start,t,y+h,cap,w/2+.31,2,1)
+   start=i<n&&dry(t)&&dry(length*(i+1)/n)?t:null
+  }
+  if(!ward)flush()
  }
  for(let [x,z,X,Z] of [[-2190,3634,-1105,3634],[-1055,3634,-25,3634],[25,3634,2215,3634],[2265,3634,5100,3634],[5100,3634,5100,-3678],[5100,-3678,-1038,-3240],[-1038,-3240,-1038,-400],[-2190,3634,-2190,2000],[-2190,2000,-1038,-400]])wall(x,z,X,Z,7,'外郭城墙',9)
  for(let z of [-1285,-460,-2330])for(let s of [-1,1])wall(s*32,z,s*1020,z,7,'宫城与皇城',7)
  for(let x of [-565,565,1040])wall(x,-2330,x,-460,7,'内城垣',7)
- for(let i=-4;i<9;i++)for(let j=-6;j<7;j++){
-  let u=(i+.5)*548+(i>=0?50:-50),v=(j+.5)*516
-  if(u<-1038&&v<1400||u<1160&&j<0||Math.abs(v-river(u))<width(u)+230)continue
-  let y=ground(...world(u,v))
+ for(const {u,v,pattern} of wards){
   for(let s of [-1,1])for(let b of [-1,1]){
-   set('里坊围墙',u,v,y+3.3,y)
-   box(u+s*258,y-4,v+b*129,2.4,7.3,233,1)
-   box(u+b*135,y-4,v+s*245,245,7.3,2.4,1)
+   wall(u+s*258,v+b*12,u+s*258,v+b*246,3.3,'里坊围墙',2.4)
+   wall(u+b*12,v+s*245,u+b*258,v+s*245,3.3,'里坊围墙',2.4)
   }
+  // Shared ward axes, different plot depths, side wings and garden clearings.
   for(let a=-4;a<=4;a++)for(let b=-5;b<=5;b++){
-   if(!a||!b||rand()<.22)continue
-   let x=u+a*56+rand()*8,z=v+b*43+rand()*5
+   if(!a||!b||rand()<.11)continue
+   const lot=(a*103+b*97+pattern*23)&15
+   let x=u+a*56+rand()*12-6,z=v+b*43+rand()*7-3
+   if(gardenPlot(a,b,pattern))continue
    if(Math.abs(z-river(x))<width(x)+30)continue
    let base=ground(...world(x,z)),h=3.1+rand()*2.5,w=13+rand()*17,d=8+rand()*6
+   if(lot===3||lot===8){h+=3.45;w+=6}
    set('坊内宅院',x,z,base+h+3,base)
    box(x,base-1,z,w,h+1,d,1,.6+rand()*.36)
    roof(x,base+h,z,w+3,d+3,3,false,.7+rand()*.6)
+   if(lot%4===0||lot===6||lot===13){
+    const side=a<0?1:-1
+    box(x+side*(w/2+4),base-.25,z+3,4,3.6,19,1,.82)
+    roof(x+side*(w/2+4),base+3.35,z+3,5,20,1.6)
+    box(x,base-.25,z+14,w+12,2,.6,1)
+    if(lot===6||lot===13)roof(x,base+1.75,z+14,w+12,1.1,.38)
+   }else if(lot===3||lot===8){
+    roof(x,base+h-3.2,z,w+4,d+4,1.48)
+   }
+   // Dense mixed frontage near the bridge, more open lots at the outskirts.
+   if(Math.abs(u)<1600&&Math.abs(v)<1800&&lot!==5){
+    const split=lot%3===1,rear=z-15
+    if(split||lot===3){
+     box(x,base-.3,rear,w*.86,3.55,5,1,.76)
+     roof(x,base+3.25,rear,w*.86+2,6.5,1.75,false,.83)
+    }
+    const extent=Math.min(22,w/2+6)
+    for(const side of [-1,1]){
+     if(!split&&side===(a<0?1:-1)&&(lot%4===0||lot===6||lot===13))continue
+     const px=x+side*extent
+     box(px,base-.3,z,.63,2.45,31,1,.82)
+     box(px,base+2.15,z,.85,.23,31,2)
+    }
+    if(lot%4!==0&&lot!==6&&lot!==13){
+     if(lot%2===1){
+      box(x,base-.3,z+14,10,3.39,4,1,.79)
+      roof(x,base+3.09,z+14,12,5.5,1.9)
+     }
+     for(const side of [-1,1])box(x+side*(extent+3)/2,base-.3,z+15,extent-3,2.35,.68,1)
+    }
+   }
    if(rand()<.06)box(x,base+1,z-d/2-.02,2,1.5,.05,4,.5)
   }
   flush()
@@ -355,9 +429,16 @@ function build(city,mat,profile){
   let u=i*74+rand()*14,v=river(u)+s*(width(u)+55+rand()*45)
   if(Math.abs(u)<90||s>0&&u>0&&u<210)continue
   let y=ground(...world(u,v))
-  set('临河院落',u,v,y+7.5,y)
-  box(u,y-1,v,32,6,14,1,.7)
-  roof(u,y+5,v,36,18,3.5)
+  const w=18+7*((i+31)%4),h=i%5===0?8.8:4.15+.7*((i+30)%3)
+  set('临河院落',u,v,y+h+3.5,y)
+  box(u,y-1,v,w,h+1,14,1,.73+.07*((i+30)%3))
+  roof(u,y+h,v,w+4,18,3.5,'bank')
+  if(h>8)roof(u,y+4.2,v,w+5,19,2)
+  for(let j=-3;j<=3;j++){
+   const x=u+j*w/7.1
+   box(x,y+1.2,v-s*7.05,1.6,1.9,.1,4,.54)
+   beam([x,y,v-s*8],[x,y+4,v-s*8],.16,.14,3,5)
+  }
   if(rand()<.25)box(u,y+1,v-s*7.1,3,1.8,.13,4,.65)
  }
  flush()
@@ -475,16 +556,24 @@ function build(city,mat,profile){
  function compound(x,z,w,d){
   let y=ground(...world(x,z))
   set('坊内宅院',x,z,y+8,y)
+  const plan=Math.abs(Math.floor(x*7+z*13))%7
   for(let side of [-1,1]){
    box(x+side*w*.5,y-.48,z,.67,2.88,d,1,.83)
    box(x+side*w*.5,y+2.4,z,1.02,.26,d+.2,2)
    box(x,y-.48,z+side*d*.5,w,2.88,.68,1,.82)
    box(x,y+2.4,z+side*d*.5,w+.2,.26,1,2)
+   if(plan===0||plan===2&&side===1||plan===3&&side===-1)continue
    box(x+side*(w*.5-5),y-.22,z+5,6,3.7,d*.47,1,.74)
    roof(x+side*(w*.5-5),y+3.48,z+5,8,d*.47+1,1.8)
   }
-  box(x,y-.25,z-d*.26,w*.68,5.25,11,1,.95)
-  roof(x,y+5,z-d*.26,w*.68+3,14,3)
+  const rise=plan===4?8.4:4.3+plan*.27,span=w*(.46+.036*plan)
+  box(x,y-.25,z-d*.26,span,rise+.25,11,1,.95)
+  roof(x,y+rise,z-d*.26,span+3,14,3,false,.73+.06*plan)
+  if(plan===4)roof(x,y+4.6,z-d*.26,span+4,15,1.6)
+  if(plan===0||plan===5){
+   box(x,y-.2,z+d*.38,15,3.65,5.4,1,.95)
+   roof(x,y+3.45,z+d*.38,17,7,1.85)
+  }
   if(rand()<.17)box(x,y+1.8,z-d*.26+5.57,2.4,1.62,.23,4,.47)
   if(rand()<.5)tree(x+7,z+6,8+rand()*2,false,2)
  }

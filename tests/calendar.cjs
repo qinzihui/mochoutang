@@ -1,6 +1,6 @@
 // Headless model checks are additional to the GL cycle test.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm')
-const src=['engine/three.r160','worlds/tang-luoyang/base','worlds/tang-luoyang/regions/longmen/land','worlds/tang-luoyang/pond','worlds/tang-luoyang/shangyang','worlds/tang-luoyang/route','engine/astronomy/sky','engine/weather/climate','engine/core/world-state','presets/luoyang']
+const src=['engine/three.r160','worlds/tang-luoyang/base','worlds/tang-luoyang/regions/longmen/land','worlds/tang-luoyang/pond','worlds/tang-luoyang/shangyang','worlds/tang-luoyang/regions','worlds/tang-luoyang/route','engine/astronomy/sky','engine/weather/climate','engine/core/world-state','presets/luoyang']
 const context=vm.createContext({console,structuredClone,Astronomy:require('../engine/astronomy/astronomy.browser.min.js'),Date})
 for(const id of src)vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../'+id+'.js'),'utf8'),context)
 const {Sky,WorldState,presets}=vm.runInContext('({Sky,WorldState,presets})',context)
@@ -37,3 +37,16 @@ for(let i=0;i<365*4;i++){
 }
 assert(weather.has('雷雨')&&weather.has('雪'));assert.equal(season.size,24)
 console.log('Calendar and climate OK',Array.from(weather),cold)
+
+for(const date of ['0807-01-02','0824-12-22','0834-01-12','0880-02-01']){
+ S.restore(presets.wei);S.paused=true
+ S.date(date);S.advance(.35)
+ const dusting=S.memory.snow
+ S.advance(2)
+ assert(S.memory.snow>dusting&&S.memory.snow>1,date)
+ const depth=S.memory.snow
+ S.seek(S.time-86400);S.seek(S.time+86400);S.advance(2)
+ assert(Math.abs(depth-S.memory.snow)<.001,'Repeated seeks must not duplicate snow')
+ S.date(date.slice(0,4)+'-07-16');S.advance(2)
+ assert.equal(S.memory.snow,0)
+}

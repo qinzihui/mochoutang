@@ -21,8 +21,6 @@ const Pond=(()=>{
  function profile(){
    return {
     omit(name,u,v){
-     // Leave a passage through the stepped western rampart at the bank path.
-     if(name==='外郭城墙'&&u< -1400&&Math.abs(v-river(u)+width(u)+32)<36)return true
      if(Math.abs(u-Shangyang.U)<126&&Math.abs(v-Shangyang.V)<105)return true
      if(u< -20&&u> -2000&&v<river(u)&&['榆树','垂柳'].includes(name))return true
      let d=v-bank(u)

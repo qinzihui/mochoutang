@@ -73,7 +73,19 @@ Shangyang.build=({group,light})=>{
    set('长廊',s*92,42,H+6,H)
    for(let i=0;i<17;i++)for(const j of [-1,1])post(s*92+j*2,H,11+i*4,4,.23)
    box(s*92,H+3.85,43,5,.34,66,3)
-   roof(s*92,H+4,43,8,69,2)
+   // The ridge follows the colonnade. Rotate all eaves, rafters and caps together.
+   const turn=([x,y,z])=>[s*92-z,y,43+x]
+   const gallery=Longmen.timber({rand,
+    box:(x,y,z,w,h,d,...args)=>box(s*92-z,y,43+x,d,h,w,...args),
+    beam:(a,b,...args)=>beam(turn(a),turn(b),...args),
+    tri:(a,b,c,...args)=>kit.tri(turn(a),turn(b),turn(c),...args),
+    quad:(a,b,c,d,...args)=>kit.quad(turn(a),turn(b),turn(c),turn(d),...args)})
+   gallery.hip(0,H+4.48,0,68,8,2)
+   box(s*92,H,43,5,.098,65,0,.86)
+   for(const j of [-1,1]){
+    box(s*92+j*2,H+4,43,.29,.42,66,6)
+    for(let i=0;i<16;i++)box(s*92+j*2,H+3.35,13+i*4,.22,.38,4,7)
+   }
    box(s*105,H-1,11,1.4,5.5,153,6,.76)
    box(s*105,H+4.5,11,2.25,.42,154,2)
    box(s*57.5,H-1,Shangyang.gate.z,95,6,1.52,6,.71)

@@ -10,7 +10,7 @@ require('./browser.cjs')(async p=>{
  })
  await p.goto(require('url').pathToFileURL(__dirname+'/../luoqiao.html').href)
  await p.waitForFunction(()=>window.worldState&&worldState().frame>4)
- for(const id of ['meng','bai','wei','libai','dufu-longmen','yong']){
+ for(const id of ['meng','bai','wei','libai','dufu-longmen','yong','zhang']){
   const result=await p.evaluate(async id=>{
    const $=id=>document.getElementById(id)
    $('poetry').value=id;$('poetry').dispatchEvent(new Event('input'));$('tour').click()
