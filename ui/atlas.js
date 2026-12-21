@@ -2,11 +2,12 @@
 function atlas(S,{$,stops,controls}){
  const svg=$('atlas'),list=$('stops'),tabs=$('regions'),search=$('findStop')
  const groups=[
-  ['洛阳',100,45,666,[0,1,2,3,8,9,6,34,35,10],[ [0,-30,-30],[34,-40,30],[9,32,42],[10,47,-2] ]],
+  ['洛阳',100,45,666,[0,1,2,3,8,9,6,34,35,10,36],[ [0,-30,-30],[34,-40,30],[9,32,42],[10,47,-2] ]],
   ['魏王堤',254,94,367,[0,1,2,3,4,7,5],[[4,-23,-39],[1,46,-35],[2,-30,36],[5,-25,40]]],
   ['伊阙',1420,12170,1920,[12,13,14,21,23,24,25,26,27,28,29,30,31],[[30,-62,2],[26,-55,-6],[13,-61,3],[21,41,22]]],
   ['奉先寺',1070,13480,206,[15,16,17,18,19,20,22,32,33],[[22,5,-20],[16,-5,-16],[15,37,-1],[18,-22,12],[17,30,4]]],
-  ['古道',1600,6500,21500,[0,1,11,12,13,15,16],[[0,-52,4],[11,53,0],[12,-55,-12],[16,54,6]]]
+  ['古道',1600,6500,21500,[0,1,11,12,13,15,16],[[0,-52,4],[11,53,0],[12,-55,-12],[16,54,6]]],
+  ['上阳宫',-1757,507,388,[37,38,39,40,41,36],[[37,-52,15],[38,-47,-28],[39,56,-14],[41,52,0]]]
  ]
  let current=-1,project
  const make=(tag,attrs={},parent=svg)=>{
@@ -16,13 +17,13 @@ function atlas(S,{$,stops,controls}){
  }
  const meters=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
  const range=p=>Math.hypot(p.x-S.view.point.x,p.z-S.view.point.z)
- const nearest=()=>S.view.point.z>13250&&range(stops[16][1])<200?3:S.view.point.z>11000&&S.view.point.z<12800?2:S.view.point.z>500?4:Route.onDike(S.view.point)?1:0
+ const nearest=()=>range(stops[37][1])<620?5:S.view.point.z>13250&&range(stops[16][1])<200?3:S.view.point.z>11000&&S.view.point.z<12800?2:S.view.point.z>500?4:Route.onDike(S.view.point)?1:0
 
  function filter(){
   const q=search.value.trim()
   let hits=0
   stops.forEach(([name],i)=>{
-   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':'李白')
+   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':i<36?'李白':'雍陶上阳宫')
    const b=list.children[i]
    b.hidden=q?!(name+aliases).includes(q):!groups[current][4].includes(i)
    if(!b.hidden)hits++
@@ -59,6 +60,18 @@ function atlas(S,{$,stops,controls}){
    poly(sample(0,600,u=>world(u,Pond.bank(u)+Pond.path(u))),road,2)
    label(index?87:257,67,'洛　水','#a9d8cf',13)
    label(index?206:269,167,'魏 王 池','#a9d8cf')
+  }else if(index===5){
+   const shore=sign=>sample(-2100,-1500,u=>world(u,river(u)+sign*width(u)))
+   poly(shore(-1).concat(shore(1).reverse()),bank,1,water)
+   const outline=(x,z,w,d,fill)=>poly([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>Shangyang.project(x+a*w/2,z+b*d/2)),'#bf9659',1,fill)
+   outline(0,11,210,152,'#384b39')
+   for(const side of [-1,1]){
+    outline(67*side,0,49,19,'#825038');outline(25*side,45.5,26,19,water)
+   }
+   outline(0,0,62,32,'#9b5031')
+   poly(sample(-1800,-1480,u=>world(u,river(u)-width(u)-32)),road,2)
+   poly([Shangyang.project(0,115),Shangyang.project(0,16)],road,3)
+   label(118,209,'洛 水','#a9d8cf')
   }else if(index===3){
    rect(1070,13473,102,110,'#394034')
    for(const [X,Z,w,h] of [[1070,13446,45,28],[1070,13528,26,12],[1031,13485,15,13],[1098,13493,11,11],[1036,13446,16,12],[1104,13446,16,12]])rect(X,Z,w,h,'#995e40')
@@ -75,7 +88,7 @@ function atlas(S,{$,stops,controls}){
    else poly(sample(-10800,14500,u=>world(u,river(u))),bank,3)
    label(223,107,'伊 水','#b6d3c8')
   }
-  const unit=[100,50,250,25,3000][index]
+  const unit=[100,50,250,25,3000,50][index]
   path('M16 217v4h'+unit*scale+'v-4','#d3c5a3',1)
   label(16+unit*scale/2,212,meters(unit),'#d3c5a3',10)
   path('M313 38l5 -16 5 16 -5 -4Z','none',0,road);label(318,16,'北',road,11)

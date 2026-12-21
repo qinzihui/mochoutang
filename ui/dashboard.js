@@ -167,6 +167,7 @@ function dashboard(S,context){
   if(on)audio.start()
  }
  for(const id of ['listenFilm','listenFlute'])on(id,()=>listen(!S.sound.sound))
+ on('followBird',()=>{launch('yong',true);if(!muted)listen(true);film.start(135);close()})
  on('tour',()=>{if(film.running)film.take();else{launch($('poetry').value,true);if(!muted)listen(true);film.start()}close()})
  function timeline(c,e){
   if(year!==c.year){
@@ -184,9 +185,12 @@ function dashboard(S,context){
   if($('hud').hidden)return
   const c=S.calendar,a=S.air,e=S.events,h=S.sky,o=S.observer
   const [u,v]=local(rig.point.x,rig.point.z),[x,d]=Pond.uv(rig.point)
-  const place=Longmen.name(rig.point)||(Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山') :'洛阳盆地')
+  const place=Shangyang.name(rig.point)||Longmen.name(rig.point)||(Route.onDike(rig.point)?'魏王堤':Math.abs(u)<11&&Math.abs(v)<112?'天津桥':Math.hypot(u,v)<5500?'东都洛阳':camera.position.x>38000?(camera.position.x<49200?'少室山':'太室山') :'洛阳盆地')
   $('trip').hidden=!guide.trip
-  text('trip','古道　'+(guide.remaining/1000).toFixed(2)+' km　·　停止')
+  text('trip',(guide.road==='west'?'洛水北岸　':'古道　')+(guide.remaining/1000).toFixed(2)+' km　·　停止')
+  $('west').hidden=guide.trip&&guide.road!=='west'
+  $('south').hidden=guide.trip&&guide.road!=='south'
+  text('west',guide.trip?'停止赶路':rig.point.distanceTo(Shangyang.perch)<110?'骑回魏王堤':'骑往上阳宫')
   text('south',guide.trip?'停止赶路':rig.point.z>13250?'骑回魏王堤':'骑往龙门')
 
   constellations()
@@ -203,6 +207,7 @@ function dashboard(S,context){
   text('ride',rig.mounted?'下马':'上马')
   text('mode',rig.scope?'望远镜':['第一人称','第三人称','飞行'][rig.mode])
   text('photo',rig.photo?'结束摄影':'摄影');text('walkToBridge',guide.label(rig.point))
+  $('followBird').hidden=!presets[S.preset].oriole||film.running
   $('listenFlute').hidden=!presets[S.preset].flute||film.running||camera.position.z>=3000
   text('listenFlute',S.sound.sound?'停笛':'听笛')
   text('listenFilm',S.sound.sound?'静音':'听声')

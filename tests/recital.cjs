@@ -19,7 +19,7 @@ require('./browser.cjs')(async p=>{
    const el=document.querySelector('#poetry')
    el.value=id;el.dispatchEvent(new Event('input'));document.querySelector('#tour').click()
   },id)
-  for(let i=0;i<8;i++){
+  for(let i=0;i<(id==='yong'?12:8);i++){
    const view=await p.evaluate(async i=>{
     window.jump=i?15000:8000
     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)

@@ -4,12 +4,14 @@ class WorldState {
    mounted:false,auto:false,lead:false,crouch:false,velocity:0,graze:false,scope:false,photo:false}
   this.sound={sound:false,music:false,recite:false,volume:.75}
   this.quality=mobile?0:1
+  this.followTime=null;this.birdEpoch=0
   this.rate=1;this.paused=false;this.scrubbing=false;this.clock=0;this.time=0;this.settle=0
   this.curve=true;this.refraction=true;this.city=true;this.tags=false;this.art=false
   this.adapt=82;this.lamps=86;this.snowline=940
   this.weather='自动';this.manual={};this.free=null
   this.memory={snow:0,ice:0,heat:10,wet:0,peak:0}
  }
+ get birdTime(){return this.followTime??(135+(this.clock-this.birdEpoch)%42)}
  get bend(){return this.curve?(this.refraction?.87:1):0}
  get layer(){return this.calendar.year<850?'bai':'wei'}
  get movement(){const v=this.view;return v.mode===2?'飞行':v.mounted?'骑马':v.lead?'牵马':v.crouch?'蹲下':v.velocity>2?'奔跑':'步行'}
@@ -35,6 +37,7 @@ class WorldState {
  }
  observe(position){Sky.update(this,position)}
  restore(p){
+  this.followTime=null;this.birdEpoch=0
   this.preset=p.id;this.view.photo=false;this.clock=0
   this.seek(Date.parse(p.date+'T'+p.time+'Z')/1000)
   this.weather='自动';this.manual={}

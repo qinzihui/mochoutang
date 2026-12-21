@@ -10,12 +10,12 @@ require('./browser.cjs')(async p=>{
  })
  await p.goto(require('url').pathToFileURL(__dirname+'/../luoqiao.html').href)
  await p.waitForFunction(()=>window.worldState&&worldState().frame>4)
- for(const id of ['meng','bai','wei','libai','dufu-longmen']){
+ for(const id of ['meng','bai','wei','libai','dufu-longmen','yong']){
   const result=await p.evaluate(async id=>{
    const $=id=>document.getElementById(id)
    $('poetry').value=id;$('poetry').dispatchEvent(new Event('input'));$('tour').click()
    const subtitles=new Set(),frame=worldState().frame
-   for(let i=0;i<125;i++){
+   for(let i=0;i<(id==='yong'?185:125);i++){
     await new Promise(requestAnimationFrame)
     if($('line').textContent)subtitles.add($('line').textContent)
     const {view}=worldState().state
@@ -24,7 +24,7 @@ require('./browser.cjs')(async p=>{
    }
    return [subtitles.size,worldState().frame-frame,worldState().state.view.mode]
   },id)
-  console.log(id,result);assert.deepEqual(result,[id==='wei'||id==='dufu-longmen'?8:4,125,2])
+  console.log(id,result);assert.deepEqual(result,[id==='wei'||id==='dufu-longmen'?8:4,id==='yong'?185:125,2])
  }
  assert.deepEqual(errors,[])
 },{viewport:{width:640,height:400},hasTouch:true,isMobile:true}).catch(e=>{console.error(e);process.exitCode=1})

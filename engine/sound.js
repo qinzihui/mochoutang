@@ -1,6 +1,7 @@
 // Procedural soundscape, only started after an explicit user gesture.
 function soundscape(world){
  let instrument,ac,master,air,filter,stream,flow,next=0,beat=0,bell=0,music=0,note=0
+ let songbird,trill=0
  let flute,breath,voice,playAt=0,phrase=0,heard=false,origin
  const prefs=world.sound
  function start(){
@@ -24,16 +25,17 @@ function soundscape(world){
   source.connect(breath)
   filter=ac.createBiquadFilter();air=ac.createGain();air.gain.value=0
   source.connect(filter).connect(air).connect(master);source.start()
+  songbird=ac.createPanner();songbird.refDistance=7;songbird.rolloffFactor=.62;songbird.connect(master)
   stream=ac.createPanner();stream.refDistance=3;stream.rolloffFactor=.67
   flow=ac.createBiquadFilter();flow.type='bandpass';flow.frequency.value=860
   const gain=ac.createGain();gain.gain.value=.084
   source.connect(flow).connect(gain).connect(stream).connect(master)
  }
- function tone(f,end,dur,vol,pan=0,delay=0,mus=false){
+ function tone(f,end,dur,vol,pan=0,delay=0,mus=false,target=null){
   let t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner()
   o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+dur)
   g.gain.setValueAtTime(.00001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.00001,t+dur)
-  p.pan.value=pan;o.connect(g).connect(p).connect(mus?instrument:master)
+  p.pan.value=pan;o.connect(g).connect(p).connect(target??(mus?instrument:master))
   o.start(t);o.stop(t+dur)
  }
  // Modal bronze strike, direct path and two quieter reflections off the valley walls.
@@ -101,6 +103,15 @@ function soundscape(world){
   stream.setPosition(r.x,r.y,r.z);flow.frequency.value=730+155*Math.sin(t*.54)
   air.gain.setTargetAtTime(.016*S.air.wind+.006*S.air.rain+.054/(1+Math.abs(d)*.22),t,.1)
   filter.frequency.value=450+S.plants.willow*750+100*Math.sin(t)
+  if(prefs.sound&&!S.paused&&a.distanceTo(Shangyang.perch)<270&&S.plants.willow>.25&&S.sky.daylight>.16){
+   const {pos,f}=Shangyang.bird(S.birdTime)
+   songbird.setPosition(pos.x,pos.y,pos.z)
+   if(f<1&&trill<t&&a.distanceTo(pos)<100){
+    for(const [start,end,dur,delay] of [[1260,1620,.13,0],[1760,1320,.24,.14],[1480,1970,.18,.45],[1920,1290,.29,.62]])
+     tone(start,end,dur,.047,0,delay,false,songbird)
+    trill=t+3.8+f
+   }
+  }
   if(next<t&&S.plants.summer>.4){
    const hz=S.sky.daylight>.46?4310:2800
    for(let i=0;i<6;i++)tone(hz,hz-360,.075,.008,.37,i*.096)

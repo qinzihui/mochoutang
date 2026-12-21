@@ -24,9 +24,21 @@ function precipitation(scene){
   gl_FragColor=vec4(vec3(.84,.9,1.)*light,(1.-smoothstep(.1,.5,length(d)))*.68);
  }`})
  const batch=new T.Points(geo,mat);batch.frustumCulled=false;scene.add(batch)
- return {update(S){
+ // Reuse the local weather volume for cottony seeds in the willow corridor.
+ const fluff=mat.clone()
+ fluff.uniforms=u
+ fluff.vertexShader=mat.vertexShader.replace('mix(12.,1.7,snow)', '.38').replace('20./','16./')
+ fluff.fragmentShader=mat.fragmentShader.replace('vec3(.84,.9,1.)','vec3(1.,.94,.78)')
+ const seeds=new T.Points(geo.clone(),fluff)
+ seeds.frustumCulled=false;scene.add(seeds)
+ return {update(S,camera){
+  const [x,z]=local(camera.position.x,camera.position.z)
+  seeds.visible=x< -25&&x> -2000&&camera.position.y<155&&
+    (Math.abs(z-river(x)+width(x))<42||Shangyang.name(camera.position)==='上阳宫')&&S.air.rain<.1&&S.plants.petals>.1
+  seeds.geometry.setDrawRange(0,Math.round((235+90*S.quality)*S.plants.petals))
+
   batch.visible=S.air.rain>0;geo.setDrawRange(0,Math.min(n,(S.quality+1)*190*S.air.rain))
-  u.time.value=S.clock;u.snow.value=S.air.temp<1?1:0;u.light.value=.46+.49*S.sky.daylight
+  u.time.value=S.clock;u.snow.value=seeds.visible||S.air.temp<1?1:0;u.light.value=.46+.49*S.sky.daylight
   u.wind.value.set(Math.cos(S.air.angle*D),Math.sin(S.air.angle*D)).multiplyScalar(S.air.wind)
  }}
 }

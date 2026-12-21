@@ -124,9 +124,9 @@ p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
 #stops{margin:8px 0;gap:4px}#stops button{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:4px 8px}
 #stops small{font:11px system-ui;color:#b9b7a7;margin-left:3px}
 #findStop{width:100%;color:#fff}#locate{max-width:72px;color:var(--gold)}
-#listenFlute{position:absolute;right:var(--r);top:calc(var(--t) + 60px);color:var(--gold)}
-.open #listenFlute{display:none}
-@media(max-width:760px) and (orientation:portrait){#listenFlute{top:calc(var(--t) + 152px)}}
+:is(#listenFlute,#followBird){position:absolute;right:var(--r);top:calc(var(--t) + 60px);color:var(--gold)}
+.open :is(#listenFlute,#followBird){display:none}
+@media(max-width:760px) and (orientation:portrait){:is(#listenFlute,#followBird){top:calc(var(--t) + 152px)}}
 @media(max-width:380px){#stops button{padding:3px 4px;font-size:12px}#stops small{font-size:10px}#reel button{padding:0 6px}}
 
 #tour{color:var(--gold);border-color:#d6b98185;background:#b6863d20;letter-spacing:.12em}
@@ -176,8 +176,8 @@ p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
  .moveRate{padding-left:6px;font-size:12px}
  #moveRate{width:49px}
  .tools button{padding-inline:6px}
- #lodge,#listenFlute{top:calc(var(--t) + 154px)}
- .open #lodge,.open #listenFlute{display:none}
+ #lodge,:is(#listenFlute,#followBird){top:calc(var(--t) + 154px)}
+ .open #lodge,.open :is(#listenFlute,#followBird){display:none}
 }
 @media(max-width:360px){
  .tools button{padding-inline:4px;font-size:12px}
@@ -190,3 +190,6 @@ p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
  .dial{height:43px}
  .stick,#lift{bottom:calc(84px + var(--b))}
 }
+
+.row:has(#west){flex-wrap:wrap}
+.row:has(#west) button{padding:0 7px}

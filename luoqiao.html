@@ -124,7 +124,7 @@ THE SOFTWARE.
 
 
 <canvas id="view" aria-label="唐代洛阳 · 天津桥与魏王堤，拖动环顾"></canvas><link rel="icon" href="data:,">
-<link rel="stylesheet" href="ui/world.css?v=dial1">
+<link rel="stylesheet" href="ui/world.css?v=yong1">
 <div id="wait">正在铺展洛阳山河…</div>
 <div id="shut"></div><main id="hud">
 <button class="glass" id="lodge" hidden>夜宿 · 晨钟</button>
@@ -132,7 +132,7 @@ THE SOFTWARE.
  <div class="glass place"><b>洛</b><button id="place" title="地图"></button><span id="date"></span><button id="time"></button><span id="term"></span><span id="sky"></span></div>
  <nav class="glass"><button id="poems">诗境</button><button id="map" title="地图 M">地图</button><button id="peaks">望雪</button><button id="more">仪表盘</button><button id="hide" title="隐藏 H" aria-label="隐藏界面">⛶</button></nav>
 </header>
-<button class="glass" id="listenFlute" hidden>听笛</button><div id="freeFlag" hidden>自由模拟</div><button class="glass" hidden id="trip"></button><div id="starNames"></div><div id="tags"></div><div id="veil"></div><div id="line"></div>
+<button class="glass" id="followBird" hidden>随莺</button><button class="glass" id="listenFlute" hidden>听笛</button><div id="freeFlag" hidden>自由模拟</div><button class="glass" hidden id="trip"></button><div id="starNames"></div><div id="tags"></div><div id="veil"></div><div id="line"></div>
 <div id="reel" class="glass" hidden><span id="chapter"></span><button id="listenFilm">声音</button><button id="pauseFilm">暂停</button><button id="leaveFilm">接管</button><i id="filmBar"></i></div>
 <div class="glass tools">
  <button id="walkToBridge"></button><button id="ride">上马</button><button id="mode">第一人称</button><button id="photo">摄影</button>
@@ -190,7 +190,7 @@ THE SOFTWARE.
  <svg id="atlas" viewBox="0 0 342 238" aria-label="洛阳游览地图"></svg>
  <div class="row"><input id="findStop" type="search" placeholder="地名、诗名或作者" aria-label="搜索所有地点"><button id="locate">定位</button></div>
  <p hidden id="noStop">没有找到地点</p><div id="stops"></div>
- <p id="coord"></p><div class="row"><button id="south">骑往龙门</button><select aria-label="赶路倍率" id="pace"></select></div><p id="journey"></p>
+ <p id="coord"></p><div class="row"><button id="west">骑往上阳宫</button><button id="south">骑往龙门</button><select aria-label="赶路倍率" id="pace"></select></div><p id="journey"></p>
 
  <p>选择地点保留时间与气候。沿堤随行可往返天津桥，移动可接管。距离为直线距离，红色箭头表示当前位置与朝向。</p>
  <div id="geography"></div>
@@ -233,34 +233,35 @@ THE SOFTWARE.
 <script src="worlds/tang-luoyang/height.js"></script>
 <script src="worlds/tang-luoyang/regions/longmen/land.js"></script>
 <script src="worlds/tang-luoyang/regions/longmen/tiles.js"></script>
-<script src="worlds/tang-luoyang/base.js"></script>
+<script src="worlds/tang-luoyang/base.js?v=yong1"></script>
+<script src="worlds/tang-luoyang/shangyang.js"></script>
 <script src="engine/noise.js"></script>
-<script src="worlds/tang-luoyang/pond.js"></script>
+<script src="worlds/tang-luoyang/pond.js?v=yong1"></script>
 <script src="engine/surfaces.js"></script>
 <script src="engine/surface-library.js"></script>
 <script src="engine/atmosphere.js"></script>
 <script src="engine/astronomy/catalog.js"></script>
 <script src="engine/astronomy/firmament.js"></script>
-<script src="engine/daylight.js?v=flute1"></script>
+<script src="engine/daylight.js?v=yong1"></script>
 
 <script src="engine/shoreline.js"></script>
-<script src="engine/grove.js"></script>
+<script src="engine/grove.js?v=yong1"></script>
 <script src="engine/animals.js"></script>
 <script src="engine/controls/lodging.js"></script>
-<script src="engine/sound.js?v=flute1"></script>
+<script src="engine/sound.js?v=yong1"></script>
 <script src="engine/astronomy/astronomy.browser.min.js"></script>
 <script src="engine/astronomy/sky.js?v=dial1"></script>
 <script src="engine/weather/climate.js"></script>
-<script src="engine/weather/particles.js"></script>
-<script src="engine/core/world-state.js?v=dial1"></script>
+<script src="engine/weather/particles.js?v=yong1"></script>
+<script src="engine/core/world-state.js?v=yong1"></script>
 <script src="engine/core/software.js"></script>
-<script src="engine/controls/roaming.js?v=dial1"></script>
-<script src="worlds/tang-luoyang/regions.js?v=flute1"></script>
-<script src="presets/luoyang.js?v=flute1"></script>
-<script src="ui/atlas.js?v=flute1"></script>
+<script src="engine/controls/roaming.js?v=yong1"></script>
+<script src="worlds/tang-luoyang/regions.js?v=yong1"></script>
+<script src="presets/luoyang.js?v=yong1"></script>
+<script src="ui/atlas.js?v=yong1"></script>
 <script src="ui/dial.js"></script>
-<script src="ui/dashboard.js?v=dial1"></script>
-<script src="poems/scrolls.js?v=flute1"></script>
-<script src="worlds/tang-luoyang/route.js"></script>
+<script src="ui/dashboard.js?v=yong1"></script>
+<script src="poems/scrolls.js?v=yong1"></script>
+<script src="worlds/tang-luoyang/route.js?v=yong1"></script>
 <script src="poems/observation.js"></script>
-<script src="poems/luoyang.js"></script></html>
+<script src="poems/luoyang.js?v=yong1"></script></html>

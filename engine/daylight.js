@@ -1,12 +1,12 @@
 function daylight(scene,renderer,camera,maps){
  const V=T.Vector3,C=T.Color
  const U={...maps,moonDir:{value:new V()},eq:{value:new T.Matrix3()},
-  ...Object.fromEntries('cloudK phase moonR moonK discK frost wet coverSnow ice level grass goldLeaf bloom leafPeach litter petals peony reed maple redLeaf'.split(' ').map(k=>[k,{value:0}])),snow:{value:0},lineH:{value:940},bend:{value:0},lamps:{value:1},sunDir:{value:new V()},haze:{value:new C()},zenith:{value:new C()},
+  ...Object.fromEntries('paintAge cloudK phase moonR moonK discK frost wet coverSnow ice level grass goldLeaf bloom leafPeach litter petals peony reed maple redLeaf'.split(' ').map(k=>[k,{value:0}])),snow:{value:0},lineH:{value:940},bend:{value:0},lamps:{value:1},sunDir:{value:new V()},haze:{value:new C()},zenith:{value:new C()},
   spring:{value:0},tick:{value:0},gold:{value:0},daylightK:{value:1},wind:{value:new T.Vector2(1,0)},
   vp:{value:new T.Matrix4()},mirrorTex:{value:null},mistK:{value:0},rings:{value:Array.from({length:10},()=>new T.Vector4(0,0,10,0))}}
  const common=noiseGLSL+`
  uniform vec3 sunDir,haze,zenith;
- uniform float snow,lineH,lamps,phase,moonR,moonK,discK,cloudK,frost,wet,coverSnow,ice,level,grass,goldLeaf;
+ uniform float paintAge,snow,lineH,lamps,phase,moonR,moonK,discK,cloudK,frost,wet,coverSnow,ice,level,grass,goldLeaf;
  uniform vec3 moonDir;
  uniform mat3 eq;
  uniform float spring,tick,gold,daylightK,mistK;
@@ -25,6 +25,10 @@ function daylight(scene,renderer,camera,maps){
  float cover=smoothstep(.4,.79,n+(cloudK-.21)*.68)*smoothstep(.01,.2,t);
  vec3 glow=sunColor()*(.09+gold*.55)*discK*exp(-a*3.2);
  col=mix(col,mix(haze*.72,vec3(1.,.98,.92)*daylightK+glow,n),cover*.78);
+ // Thin warm cloud streaks near sunset and sunrise, independent of the active poem.
+ float rouge=gold*discK*exp(-a*1.8)*smoothstep(.012,.095,t)*(1.-smoothstep(.23,.56,t));
+ float silk=smoothstep(.38,.72,clouds(vec2(r.x+r.z,t*6.)*6.+tick*.007*wind)+.38*(n-.5));
+ col=mix(col,vec3(1.17,.054,.075)+vec3(.44,.16,.086)*silk,min(.93,rouge*(.51+.83*silk))*min(1.,cloudK*3.4));
  col+=glow+sunColor()*discK*(.48*exp(-a*19.)+2.15*exp(-a*72.)+5.*(1.-smoothstep(.0042,.0053,a)))*(1.-.87*cover)*(1.-mistK*.66);
  // Transform the view ray from horizontal north-west-up back to equatorial J2000.
  vec3 stars=vec3(-r.z,-r.x,r.y)*eq;
@@ -71,6 +75,11 @@ function daylight(scene,renderer,camera,maps){
      if(abs(i-6.)<.2)tint=vec3(.338,.084,.033);
      if(abs(i-3.)<.2)tint=vec3(.139,.066,.029);
      if(abs(i-2.)<.2)tint=vec3(.104,.119,.133);
+    }
+    // Conjectural lacquer weathering in the west court, driven by the historical year.
+    if(coord.x< -1620.&&coord.x> -1890.&&coord.z>375.&&coord.z<575.&&i>5.5&&i<8.5){
+     float age=paintAge*smoothstep(.29,.85,noise(coord.xz*2.+coord.y*.72)+.19*noise(coord.xy*17.));
+     tint=mix(tint,vec3(.187,.108,.063),age*.56);
     }
     vec3 axes=abs(cross(dFdx(coord),dFdy(coord)));
     vec2 st=(axes.y>max(axes.x,axes.z)?coord.xz:vec2(axes.x>axes.z?coord.z:coord.x,coord.y))*.46;
@@ -202,6 +211,8 @@ function daylight(scene,renderer,camera,maps){
   bed=mix(bed,stone,transmission);
   float spec=pow(max(0.,dot(reflect(-v,N),sunDir)),1600.);
   vec3 col=mix(bed*(.79+.21*wave),ref,clamp(f+.075,.0,.975))+sunColor()*spec*3.2*daylightK;
+  float path=pow(max(.0,dot(normalize(v.xz+vec2(.00001)),-normalize(sunDir.xz+vec2(.00001)))),114.);
+  col+=vec3(1.,.192,.065)*path*gold*discK*(.16+1.3*pow(clamp((wave-.65)*.82,0.,1.),4.))*smoothstep(.05,.9,f);
   col+=vec3(.65,.8,1.)*moonK*pow(max(0.,dot(reflect(-v,N),moonDir)),1200.);
   col=mix(col,ref*.32+vec3(.56,.7,.76)*(.56+.36*clouds(p*1.5))*(daylightK+.18*moonK),frozen);
   gl_FragColor=vec4(mix(col,haze,1.-exp(-dist*.00051)),1.);
@@ -217,7 +228,7 @@ function update(S){
   const flash=a.type==='雷雨'?Math.pow(Math.max(0,Math.sin(clock*.94)),320):0
   const day=.025+.069*lunar+.975*k+.38*flash
   const values={moonK:lunar,moonR:.000011613/Math.max(.001,moon.distance),phase,discK:Pond.smooth(-4,1,sun.alt),
-   cloudK:a.cloud,snow:Math.max(m.peak,m.snow),coverSnow:Pond.smooth(0,7,m.snow),lineH:S.snowline,bend:S.bend/12742000,
+   paintAge:Pond.smooth(760,880,S.calendar.year),cloudK:a.cloud,snow:Math.max(m.peak,m.snow),coverSnow:Pond.smooth(0,7,m.snow),lineH:S.snowline,bend:S.bend/12742000,
    lamps:S.lamps/100,ice:S.water.ice,level:S.water.level-127.5,frost:S.frost,wet:m.wet,grass:p.grass,
    tick:clock,spring:p.willow,gold:g,daylightK:day,mistK:fog,leafPeach:p.peachLeaf,bloom:p.peach,
    goldLeaf:p.gold,litter:p.litter,petals:p.petals,peony:p.peony,reed:p.reed,maple:p.maple,redLeaf:p.red}
@@ -230,6 +241,7 @@ function update(S){
   U.haze.value.set(0x565276).lerp(new C(0xffbb8a),civil).lerp(new C(0xf9efe1),1-g).lerp(new C(0xbfcdd6),fog*.8)
   U.haze.value.lerp(new C(0x27344b),1-Pond.smooth(-16,-5,sun.alt)).multiplyScalar(1.4-.4*k+.48*lunar+flash)
   U.zenith.value.set(0x0c1933).lerp(new C(0x69a8dc),k).lerp(U.haze.value,.66*a.cloud)
+  U.haze.value.lerp(new C(0xff7a68),.44*g*civil*(1-fog))
   scene.fog.color.copy(U.haze.value)
   scene.fog.density=(.0000085*205/a.vis)*(1+(a.humidity-32)*.004)*(1+a.fog*.013)*(S.art?.69:1)
   renderer.toneMappingExposure=.87*(.5+.6*S.adapt/100)*(1+.54*(1-k))

@@ -63,7 +63,7 @@ function terrain(scene,material,profile){
 }
 const drop=(d,curved)=>Number(curved)*d*d/12742000
 function build(city,mat,profile){
- const project=profile?.construct?((x,z)=>[x,z]):world
+ const project=profile?.project||(profile?.construct?((x,z)=>[x,z]):world)
  let lights=city.userData.lights=[]
  let seed=806,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  let p=[],a=[],items=[],item,kind='建筑'

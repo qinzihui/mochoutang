@@ -18,10 +18,14 @@ require('./browser.cjs')(async p=>{
  const sizes=await p.evaluate(async()=>{
   const $=id=>document.getElementById(id)
   const cycle=async()=>{
+   $('stops').children[39].click()
+   await new Promise(r=>setTimeout(r,950))
+   if(!worldState().areas.includes('shangyang'))throw Error('Palace not loaded')
    $('high').click()
    await new Promise(r=>setTimeout(r,420))
    $('stops').children[1].click()
    await new Promise(r=>setTimeout(r,1400))
+   if(worldState().areas.includes('shangyang'))throw Error('Palace still loaded')
    return [stats.geometries,stats.textures,JSON.stringify(installs)]
   }
   const out=[]
@@ -32,6 +36,7 @@ require('./browser.cjs')(async p=>{
  assert.equal(new Set(sizes.slice(1).map(t=>t[2])).size,1)
  assert.equal(new Set(sizes.slice(1).map(t=>t[1])).size,1)
  assert(Math.max(...sizes.map(t=>t[0]))-Math.min(...sizes.map(t=>t[0]))<15)
- assert.equal(files.filter(f=>f.endsWith('rocks.js')).length,1)
+ assert.equal(files.filter(f=>f.includes('rocks.js')).length,1)
+ assert.equal(files.filter(f=>f.includes('/shangyang/palace.js')).length,1)
  assert.deepEqual(errors,[])
 },{viewport:{width:780,height:480}}).catch(e=>{console.error(e);process.exitCode=1})

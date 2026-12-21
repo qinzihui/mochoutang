@@ -18,7 +18,7 @@ function landmarks(){
  return stops.concat(Longmen.stops(),[
   ['桥南听笛',A(-58,-28,138),A(-21,28,141),{fly:true,fov:46}],
   ['月下东望',A(7,-52),A(143,-21,163),{fov:42}]
- ])
+ ],Shangyang.stops())
 }
 class RegionSet {
  constructor(){this.rows=new Map()}
@@ -41,7 +41,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path+'?v=flute1'
+  file.src=path+'?v=yong1'
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)
@@ -49,7 +49,7 @@ function loadRegionScript(path){
  return regionFiles.get(path)
 }
 function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}){
- regions.register('weiwangdi',{center:Pond.at(475,15),radius:1850,create(){
+ regions.register('weiwangdi',{center:Pond.at(475,15),radius:1850,distance:p=>Math.min(p.distanceTo(Pond.at(475,15)),p.distanceTo(Shangyang.perch)),create(){
   return {update(camera,state){garden.update(camera,state.quality)},dispose(){garden.clear()}}
  }})
  regions.register('river-bank',{center:Pond.at(475,15),radius:550,create(){
@@ -63,13 +63,13 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
    dispose(){alive=false;life.remove(bank);disposeTree(bank)}}
  }})
  const base='worlds/tang-luoyang/regions/longmen/'
- function area(id,x,z,radius,files,distance){
+ function area(id,x,z,radius,files,distance,resolve=()=>Longmen[id]){
   regions.register(id,{center:new T.Vector3(x,168,z),radius,distance,create(){
    const group=new T.Group();life.add(group)
    let alive=true,api
-   Promise.all(files.map(file=>loadRegionScript(base+file+'.js'))).then(()=>{
+   Promise.all(files.map(file=>loadRegionScript((file.startsWith('/')?file.slice(1):base+file)+'.js'))).then(()=>{
     if(alive){
-     api=Longmen[id]({group,light,lake,city})
+     api=resolve()({group,light,lake,city})
      group.name=id
      group.userData.ready=true
     }
@@ -86,5 +86,7 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
  area('caves',1390,11960,2150,['limestone','carving','votive','caves'])
  area('shrine',1264,12480,980,['carving','relief'])
  area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','altar','garden'])
+ const palace='/worlds/tang-luoyang/regions/shangyang/'
+ area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'oriole'],null,()=>Shangyang.build)
  // Register additional regions here. Load large geometry only from create().
 }

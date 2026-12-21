@@ -200,17 +200,17 @@ function grove(scene,light){
         }
        }
       }else{
-       let l=h*(.135+R()*.49),sway=.11+R()*.4
-       let count=detail?10:5,prev=tip
+       let l=h*(t.u<0?.38+R()*.45:.135+R()*.49),sway=.11+R()*.4
+       let count=detail?10:t.u<0?8:5,prev=tip
        for(let b=1;b<=count;b++){
         let q=b/count,O=tip.clone().add(polar(rot,.36*Math.sin(q*2.3)+q*sway,-l*q))
         let flex=.062+q*q*.27
         if(detail&&Math.abs(t.u-203.7)<.4&&O.y>129.8&&O.y<130.75&&(!subjects.bud||subjects.bud.z<O.z))subjects.bud=O.clone()
         wood(prev,O,.013-.009*q,.012-.009*q,3,1,.062+(q-1/count)**2*.27,flex)
         for(let j=0;j<4;j++){
-         let r=R(),rot2=rot+j*2.4+b*1.1,size=(detail?.161:.345)*(.55+R()*.8)
+         let r=R(),rot2=rot+j*2.4+b*1.1,size=(t.u<0?.434:detail?.161:.345)*(.55+R()*.8)
          let B=prev.clone().lerp(O,R())
-         blade(B,polar(rot2,size*(.35+.64*r),-size*(.51+.6*R())),polar(rot2+1.57,size*.105,.012),2,(t.u>199&&t.u<208?r*.44:r),flex,.75+.23*q)
+         blade(B,polar(rot2,size*(.35+.64*r),-size*(.51+.6*R())),polar(rot2+1.57,size*(t.u<0?.19:.105),.012),2,(t.u>199&&t.u<208?r*.44:r),flex,.75+.23*q)
         }
         prev=O
        }
@@ -275,9 +275,22 @@ function grove(scene,light){
     }
   }
  }
+ // Keep these separate from the Wei embankment's animal and blossom anchors.
+ const west=[]
+ for(let u=-35;u> -1970;u-=6+R()*4){
+  if(Math.abs(u-Shangyang.U)<9)continue
+  const v=river(u)-width(u)-.6-R()*3,[x,z]=world(u,v)
+  west.push({u,o:new T.Vector3(x,ground(x,z),z),h:9+R()*4,peach:false,seed:Math.floor(1e8*R())})
+ }
+ for(const sign of [-1,1])for(const z of [-32,25,63,77]){
+  for(const x of [16,39,69,89]){
+   const o=Shangyang.at(sign*(x+R()*5),z+R()*4)
+   west.push({u:Shangyang.U+sign*x,o,h:6+R()*5,peach:x<60||z<0,seed:Math.floor(1e8*R())})
+  }
+ }
  const bands=new Map()
- for(const tree of trees){
-  const id=Math.floor(tree.u/80)*2+(Pond.uv(tree.o)[1]>60?1:0)
+ for(const tree of [...trees,...west]){
+  const id=(tree.u<0?Math.floor(tree.o.z/58)*1000:0)+Math.floor(tree.u/80)*2+(Pond.uv(tree.o)[1]>60?1:0)
   if(!bands.has(id))bands.set(id,[])
   bands.get(id).push(tree)
  }

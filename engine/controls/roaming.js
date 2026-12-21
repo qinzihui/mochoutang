@@ -2,7 +2,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
  const V=T.Vector3,rig=S.view,horse=actors.horse,take=film.take
  let held=0,keys={},lift=0,stick=[0,0],turn=[0,0]
  const panel=id=>ui.panel(id),hide=v=>ui.hide(v),sync=()=>{ui.dirty=true}
- const floor=p=>Route.floorAt(p.x,p.z)
+ const floor=p=>Route.floorAt(p.x,p.z,S.city)
  function ground(){rig.point.y=Math.max(127.52,floor(rig.point))}
  function saddle(){
    ui.rise?.()
@@ -10,7 +10,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
    if(rig.mounted){horse.position.copy(rig.point);horse.rotation.set(0,-rig.yaw,0);horse.visible=true}
    else{
     const x=rig.point.x+Math.cos(rig.yaw)*1.25,z=rig.point.z+Math.sin(rig.yaw)*1.25
-    if(Route.canStep(rig.point,x,z)){rig.point.x=x;rig.point.z=z;ground()}else horse.visible=false
+    if(Route.canStep(rig.point,x,z,S.city)){rig.point.x=x;rig.point.z=z;ground()}else horse.visible=false
    }
    sync()
  }
@@ -25,11 +25,11 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
   }else{panel(5);return}
   sync()
  }
- $('south').onclick=()=>{
+ for(const road of ['west','south'])$(road).onclick=()=>{
   ui.rise?.()
   if(guide.trip){stop();sync();return}
   take();guide.stop()
-  if(!guide.south(rig.point)){$('journey').textContent='请先前往堤西柳径、天津桥、定鼎门或山门。';return}
+  if(!guide[road](rig.point)){$('journey').textContent=road==='west'?'请先前往天津桥、堤西柳径或上阳宫中轴。':'请先前往堤西柳径、天津桥、定鼎门或山门。';return}
   rig.scope=rig.crouch=rig.lead=rig.auto=false;rig.mode=0;rig.fov=57
   rig.mounted=horse.visible=true
   rig.pace=+$('pace').value
@@ -38,7 +38,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
  $('trip').onclick=()=>{stop();sync()}
  $('pace').onchange=()=>rig.pace=+$('pace').value
  $('wander').onclick=()=>follow(true)
- $('walkToBridge').onclick=()=>!guide.running&&rig.point.z>500?panel(5):follow(false)
+ $('walkToBridge').onclick=()=>!guide.running&&(rig.point.z>500||Shangyang.name(rig.point))?panel(5):follow(false)
  $('lead').onclick=()=>{take();guide.stop();rig.auto=false;if(rig.mounted)saddle();rig.lead=!rig.lead;horse.visible=true;rig.mode=0;ground();sync()}
  $('mode').onclick=()=>{if(rig.scope){$('wide').click();return}take();guide.stop();rig.auto=false;rig.mode=(rig.mode+1)%3;if(rig.mode===2){rig.point=camera.position.clone();rig.auto=rig.mounted=rig.lead=horse.visible=false}else ground();sync()}
  $('low').onclick=()=>{take();guide.stop();rig.auto=false;if(rig.mounted)saddle();rig.mode=0;ground();rig.crouch=!rig.crouch;sync()}
@@ -109,7 +109,7 @@ function roaming(S,{camera,guide,actors,film,ui,$,canvas,stops}){
     let travelled=0
     for(let n=steps;n>0;n--){
      const x=mix(rig.point.x,next.x,1/n),z=mix(rig.point.z,next.z,1/n)
-     if(!Route.canStep(rig.point,x,z))break
+     if(!Route.canStep(rig.point,x,z,S.city))break
      rig.point.set(x,rig.point.y,z);ground();travelled+=distance/steps
     }
     if(dt)rig.velocity=travelled/dt
