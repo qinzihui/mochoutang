@@ -41,7 +41,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path+'?v=yong1'
+  file.src=path+(path.includes('/shangyang/')?'?v=court2':'?v=yong1')
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)

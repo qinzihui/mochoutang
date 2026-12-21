@@ -68,6 +68,7 @@ function atlas(S,{$,stops,controls}){
    for(const side of [-1,1]){
     outline(67*side,0,49,19,'#825038');outline(25*side,45.5,26,19,water)
    }
+   outline(0,Shangyang.gate.z,26,14,'#975835')
    outline(0,0,62,32,'#9b5031')
    poly(sample(-1800,-1480,u=>world(u,river(u)-width(u)-32)),road,2)
    poly([Shangyang.project(0,115),Shangyang.project(0,16)],road,3)

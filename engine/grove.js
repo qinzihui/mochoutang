@@ -128,9 +128,21 @@ function grove(scene,light){
    vert(O,tip.clone().multiplyScalar(.42).sub(side),type,r,flex+.012,shade*.85)
    idx.push(k,k+1,k+2,k,k+2,k+3)
  }
- function blossom(O,size,detail){
+ function blossom(O,size,detail,orchard=false){
    let angle=R()*6.28,X=polar(angle,size,0),Y=X.clone().cross(polar(angle+1.57,R(),R()-.5).normalize())
    let r=.12+.83*R(),f=.062
+   if(!detail&&orchard){
+    // At courtyard distances retain the five lobes without the close-up stamens.
+    const k=vert(O,zero,3,r,f,.4)
+    for(let j=0;j<15;j++){
+     const a=j*2*Math.PI/15,w=j%3?1:.48
+     const v=X.clone().multiplyScalar(w*Math.cos(a)).addScaledVector(Y,w*Math.sin(a))
+     v.y+=size*(j%3?.29:.12)
+     vert(O,v,3,r,f,1+.29*w)
+     idx.push(k,k+j+1,k+(j+1)%15+1)
+    }
+    return
+   }
    if(!detail){blade(O,X.clone().multiplyScalar(2),Y,3,r,f);return}
    for(let j=0;j<5;j++){
     let t=1.2566*j
@@ -195,7 +207,7 @@ function grove(scene,light){
         wood(v,end,.009,.002,3,0,.045,.062)
         for(let l=0;l<4;l++){
           let O=v.clone().lerp(end,R())
-          blossom(O,(detail?.049:.133)*(.69+R()*.8),detail)
+          blossom(O,(detail?.049:t.u<0?.089:.133)*(.69+R()*.8),detail,t.u<0)
           blade(O,polar(l*4,.145,.08),polar(l*4+1.57,.035,.012),7,.86,.06,.7)
         }
        }
