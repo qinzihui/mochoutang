@@ -1,6 +1,6 @@
 # 莫愁堂
 
-[进入书斋](https://qinzihui.github.io/mochoutang/) · [漫游唐代洛阳](https://qinzihui.github.io/mochoutang/luoqiao.html) · [潮汐尽头](https://qinzihui.github.io/mochoutang/tide.html)
+[进入书斋](https://qinzihui.github.io/mochoutang/) · [翻阅案头诗稿](https://qinzihui.github.io/mochoutang/#poems) · [漫游唐代洛阳](https://qinzihui.github.io/mochoutang/luoqiao.html) · [潮汐尽头](https://qinzihui.github.io/mochoutang/tide.html)
 
 莫愁堂是一座可以在浏览器里走进的三维书斋。从书架出发，你可以去唐代洛阳，沿着七首诗词走过同一座城，也可以在《潮汐尽头》里观察地月运动与潮汐。
 
@@ -9,6 +9,8 @@
 **[雍陶《天津桥望春》](https://qinzihui.github.io/mochoutang/luoqiao.html?preset=yong)** · 津桥春水浸红霞，烟柳风丝拂岸斜。
 
 ## 七首诗词，一座洛阳
+
+在书斋点「案头诗稿」或右上角的「诗目」，可以按诗题、作者或诗句查找作品。选中一首读原文，点「进入诗境」即可抵达相应地点。
 
 第一次来，可以从上图的天津桥出发。打开「诗境」，点「情景演绎」跟随镜头游览，途中点「接管」就能停在眼前的风景里，自由走动。下方画面均取自网页实际运行时的三维场景。
 

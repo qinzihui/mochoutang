@@ -1,0 +1,137 @@
+/* The study stays visible behind the two leaves of the manuscript. */
+header>button{padding:0;letter-spacing:inherit;text-shadow:inherit}
+nav{align-items:center}
+#library{display:flex;align-items:center;gap:9px;border-radius:24px;width:auto;padding:0 17px;font-size:16px;letter-spacing:2px}
+#library svg{width:19px}
+#deskBook{border-color:#f0d5a2c9;background:#522518f5}
+#deskBook:hover{background:#743523}
+#deskBook small{font:13px STSong,SimSun,serif;letter-spacing:1px;margin-left:10px;border-left:1px solid #f3d29270;padding-left:10px;color:#ffde9b}
+#sheet{--ink:#37281d;--red:#913321;--muted:#745d43;--line:#996e392e;--script:KaiTi,STKaiti,"Kaiti SC","Songti SC",STSong,SimSun,serif}
+#sheet [hidden]{display:none!important}
+#sheet button{margin:0;letter-spacing:inherit}
+#page button{margin:0 10px}
+#sheet :focus-visible,nav :focus-visible,.tag:focus-visible{outline:2px solid #cf8c50;outline-offset:-3px}
+#sheet #close,#toIndex{position:absolute;display:grid;place-items:center;right:13px;top:13px;width:40px;height:40px;border:0;border-radius:50%;line-height:1;z-index:3}
+#sheet.book{width:min(952px,94vw);height:min(600px,91dvh);max-height:none;max-width:none;border:none;padding:0;color:var(--ink);box-shadow:0 18px 95px #0d0806ba,0 0 0 4px #442e1b,0 0 0 5px #b59664;overflow:hidden}
+#sheet.book::backdrop{background:#110d09a1;backdrop-filter:blur(6px)}
+.book #close,#toIndex{color:#fff7da;background:#22170f91;border:1px solid #ffedca80!important}
+.book #close:hover,#toIndex:hover{background:#433122d4}
+#folio{display:grid;grid-template-columns:36% minmax(0,1fr);height:100%;text-align:left;background:#f8efd9 url(paper.svg)}
+.contents,.reading{display:flex;flex-direction:column;min-height:0;min-width:0}
+.contents{padding:28px 25px 16px;background:linear-gradient(90deg,#cea3581a 86%,#8e603625);border-right:1px solid #94694478;box-shadow:inset 4px 0 #b58b4b,inset 8px 0 #fff5da}
+.mast,.find,.entry,.turn,.caption{display:flex;align-items:center}
+.mast{gap:14px;margin:0 0 17px}
+#folio h2{margin:0;font:normal 32px/1.25 var(--script);letter-spacing:.07em}
+#volume{font-size:13px;letter-spacing:.12em;color:var(--muted);white-space:nowrap}
+.find{padding:0 10px;gap:9px;background:#fff9eb7a;border:1px solid #98734955;color:var(--muted);flex-shrink:0;height:40px}
+.find:focus-within{border-color:var(--red)}
+.find svg{width:17px;flex:none}
+.find input{min-width:0;appearance:none;background:none;border:none;color:var(--ink);font:15px STSong,SimSun,serif;width:100%;height:100%;padding:0}
+.find input::placeholder{color:#847056}
+#sheet .find input:focus{outline:none}
+.shelf-list,.paper{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#86602f66 transparent}
+.shelf-list{margin:15px -12px 0;padding:0 12px 10px;flex:1}
+.entry span{overflow-wrap:anywhere}
+.entry span span{display:inline-block;max-width:100%}
+#sheet .entry{min-height:51px;width:100%;gap:8px;border-bottom:1px solid var(--line);padding:9px 7px;text-align:left;font-size:17px;line-height:1.38}
+.entry small,#folioNumber{font:14px Georgia,serif;letter-spacing:.06em;color:#95795b}
+.entry em{font:14px STSong,SimSun,serif;color:var(--muted);white-space:nowrap;margin-left:auto}
+#titles button:hover{background:#9c572311}
+#titles [aria-current=true]{color:var(--red);background:#b85e3116;box-shadow:inset 3px 0 var(--red)}
+#titles [aria-current=true] :is(small,em){color:inherit}
+#drafts{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 7px;color:var(--muted);font-size:14px;letter-spacing:.12em}
+#drafts::-webkit-details-marker{display:none}
+#drafts:after{content:'＋';font-size:18px}
+details[open] #drafts:after{content:'－'}
+#plannedList{color:var(--muted)}
+#noPoem{padding:24px 0;text-align:center;color:var(--muted)}
+#noPoem button{color:var(--red)}
+.reading{box-shadow:inset 10px 0 18px -14px #43240a99;position:relative}
+.paper{flex:1;display:flex;flex-direction:column}
+.frontispiece{position:relative;isolation:isolate;flex:none;height:clamp(140px,35dvh,245px);background:#3a4b49;overflow:hidden}
+#illustration,.frontispiece:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.frontispiece:after{content:'';background:linear-gradient(transparent 12%,#100f0c10 35%,#141009cc);z-index:-1}
+.caption{position:absolute;inset:auto 6% 11%;color:#fff4d9;text-shadow:0 2px 8px #000;flex-direction:column;align-items:flex-start;gap:7px}
+#folio #poemTitle{font-size:clamp(25px,3vw,38px);text-wrap:balance}
+#credit{font-size:16px;letter-spacing:.2em;line-height:1.4}
+#stanzas{text-align:center;margin:auto;padding:22px 8px;font:clamp(19px,1.85vw,25px)/2.05 var(--script);letter-spacing:.1em}
+#stanzas p{margin:0}
+#stanzas span{display:inline-block}
+#stanzas:after{content:'莫愁';display:block;width:fit-content;font:15px/1.2 var(--script);letter-spacing:.06em;color:var(--red);border:1px solid;padding:2px;margin:17px auto 0;transform:rotate(-3deg)}
+.turn{margin:0 6%;padding:16px 0 19px;border-top:1px solid #926c443d;gap:8px}
+.turn button{display:grid;place-items:center;border:0;width:40px;height:40px;font:26px/1 Georgia,serif}
+.turn button:hover{background:#80532312}
+.turn button:disabled{opacity:.35;cursor:default}
+#folioNumber{color:var(--muted)}
+#enterWorld{margin-left:auto;display:flex;align-items:center;gap:17px;font:17px/1.3 STSong,SimSun,serif;letter-spacing:.13em;color:#fff4d6;background:var(--red);padding:12px 19px;box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 4px #efcb947a}
+#enterWorld:hover{background:#732314}
+#toIndex{display:none;left:12px;right:auto;width:max-content;padding:0 13px;border-radius:24px}
+.empty .reading:before{content:'莫愁堂';margin:auto;font:44px mo;writing-mode:vertical-rl;color:#90734e87;letter-spacing:.24em}
+.empty .reading>*{display:none}
+#sheet.book:has(.empty) #close{background:#4a3821c7}
+@media(max-height:620px){
+ .contents{padding:14px 18px 6px}.mast{margin-bottom:8px}#folio h2{font-size:25px}
+ .shelf-list{margin-top:6px}#sheet .entry{min-height:44px;font-size:16px;padding-inline:4px;gap:7px}
+ .turn{padding:5px 0}#stanzas{padding:14px 5px;font-size:18px;line-height:1.7}
+ .frontispiece{height:128px}.caption{gap:1px}#credit{font-size:14px}#stanzas:after{display:none}
+}
+@media(max-width:740px){
+ #sheet.book{width:min(94vw,490px);height:min(686px,92dvh)}
+ #folio{display:block}#folio .contents,#folio .reading{height:100%}
+ #folio:not(.expanded) .reading,#folio.expanded .contents{display:none}
+ #sheet.book:not(:has(.expanded)) #close{color:var(--ink);background:none;border:1px solid #926c4466!important}
+ #toIndex{display:block}
+ .find input{font-size:16px}
+ #folio #poemTitle{font-size:clamp(21px,6.1vw,30px)}
+ #stanzas{font-size:clamp(17px,5vw,22px);letter-spacing:.02em}
+ .turn{margin:0 4%;gap:2px}
+ #enterWorld{padding:12px;gap:6px;font-size:16px;letter-spacing:.05em}
+ #sheet .entry{min-height:54px}
+ .contents{padding:21px 22px 12px}
+ .mast{padding-right:28px;gap:9px}
+ #folioTitle{font-size:28px!important}
+}
+@media(max-width:650px),(max-height:500px){
+ nav{gap:5px;right:max(3vw,env(safe-area-inset-right))}
+ nav button{width:34px;height:34px}
+ #library{padding:0 10px;gap:4px;font-size:14px;letter-spacing:1px}
+ #library svg{width:15px}
+ #deskBook small{padding-left:6px;margin-left:6px;font-size:12px}
+ header{left:max(3vw,env(safe-area-inset-left));font-size:min(9vw,36px)}
+ header,nav{top:max(3vh,env(safe-area-inset-top))}
+ #pad{bottom:max(3vh,env(safe-area-inset-bottom));left:max(3vw,env(safe-area-inset-left))}
+}
+@media(max-width:365px){
+ #library svg{display:none}
+ #folioTitle{font-size:24px!important}
+ #sheet .entry{font-size:16px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #sheet.book{height:95dvh;width:min(94vw,952px)}
+ .tag{padding:6px 10px;font-size:13px;letter-spacing:1px}
+ .frontispiece{height:105px}
+ #folio #poemTitle{font-size:21px}
+ .caption{right:15%}
+ .turn{padding:4px 0}
+}
+
+@media(max-width:740px) and (max-height:490px){
+ #sheet.book{width:min(94vw,520px);height:94dvh}
+ #sheet .entry{min-height:42px}
+ .frontispiece{height:130px}
+ .caption{bottom:7%;right:6%}
+ .mast{margin-bottom:12px}
+}
+@media(max-width:355px){
+ #stanzas{font-size:16px;letter-spacing:0}
+ #folio #poemTitle{letter-spacing:.025em}
+ .turn button{width:34px}
+}
+@media(max-width:875px) and (min-width:741px){
+ .contents{padding-inline:16px}
+ #sheet .entry{gap:6px;font-size:16px;padding-inline:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #pad{grid-template-columns:repeat(3,34px)}
+ #pad button{width:34px;height:34px}
+}
