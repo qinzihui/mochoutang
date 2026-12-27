@@ -139,17 +139,7 @@ Shangyang.build=({group,light})=>{
  const pools=new T.Group()
  pools.position.copy(at(0,0));pools.rotation.y=6.45*D;group.add(pools)
  const disposeFittings=palaceFittings(pools)
- const basin=new T.MeshStandardMaterial({color:0x456962,roughness:.2})
- for(const s of [-1,1]){
-  const pond=new T.Mesh(new T.PlaneGeometry(26,19),basin)
-  pond.rotation.x=-Math.PI/2;pond.position.set(25*s,.28,45.5);pools.add(pond)
-  for(let j=0;j<9;j++){
-   const rock=new T.Mesh(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({color:0x706758,flatShading:true}))
-   rock.scale.set(1.09,1+Math.sin(j*12.3)*.8,.87)
-   rock.position.set(s*(29+Math.sin(j*5)*3),.22,41+j*.81)
-   rock.rotation.z=j*.75;pools.add(rock)
-  }
- }
+ const basins=Shangyang.basins(pools,light)
  // Cluster the outer windbreaks clear of the riverside riding lane.
  const pines=Longmen.forest(group,light,834),stand=[]
  const {rand}=pines
@@ -162,17 +152,7 @@ Shangyang.build=({group,light})=>{
   if(i%3===0)stand.push([...project(sign*(48+rand()*31),24+rand()*38),5+rand()*8])
  }
  pines.plant(stand)
- // Fine lawn borders and irregular stone courses around the basins.
- const turf=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x82994b}),620)
  const sprig=new T.Object3D()
- for(let i=0;i<turf.count;i++){
-  const x=(i%2?1:-1)*(10+rand()*32),z=rand()>.5?31+rand()*4:56+rand()*4
-  sprig.position.set(x,.06,z)
-  sprig.scale.set(.34+rand()*.82,.13+rand()*.49,.32+rand()*.8)
-  sprig.rotation.y=rand()*6.28;sprig.updateMatrix();turf.setMatrixAt(i,sprig.matrix)
-  turf.setColorAt(i,new T.Color().setScalar(.42+rand()*.57))
- }
- pools.add(turf)
  const lobe=new T.Shape()
  lobe.moveTo(0,0)
  lobe.bezierCurveTo(-.022,.015,-.009,.035,0,.028)
@@ -187,14 +167,12 @@ Shangyang.build=({group,light})=>{
   petals.setColorAt(j,new T.Color(0xf1889b).lerp(new T.Color(0xffdfd7),rand()))
  }
  pools.add(petals)
- const oldPaint=new T.Color(0x8c774a),springTurf=new T.Color(0x82994b),white=new T.Color(0xe4e3df)
  const oriole=Shangyang.oriole(group),chamber=Shangyang.chamber(pools,architecture,light)
- return {dispose(){disposeFittings();pines.dispose();chamber.dispose()},update(camera,S){
+ return {dispose(){disposeFittings();pines.dispose();basins.dispose();chamber.dispose()},update(camera,S){
   pines.update(camera,S)
-  turf.material.color.copy(oldPaint).lerp(springTurf,S.plants.grass).lerp(white,light.U.coverSnow.value)
+  basins.update(camera,S)
   petals.count=Math.round(2600*S.plants.petals*(1-light.U.coverSnow.value))
   group.visible=S.city||S.followTime!=null
-  basin.roughness=.19+.09*Math.sin(S.clock*1.8)
   oriole(camera,S);chamber.update(camera,S)
  }}
 }

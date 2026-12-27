@@ -65,7 +65,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path+((/\/(shangyang|market)\//.test(path))?'?v=white1':'?v=yong1')
+  file.src=path+(/\/shangyang\/|\/(relief|caves)\.js$/.test(path)?'?v=courtyard1':'?v=yong1')
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)
@@ -108,10 +108,10 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
  area('southRoad',720,6870,6570,['forest','road'])
  area('gorge',1430,12475,3650,['forest','gorge'])
  area('caves',1390,11960,2150,['limestone','carving','votive','caves'])
- area('shrine',1264,12480,980,['carving','relief'])
+ area('shrine',1264,12480,980,['limestone','carving','caves','relief'])
  area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','altar','garden'])
  const palace='/worlds/tang-luoyang/regions/shangyang/'
- area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'oriole',palace+'chamber',palace+'court-lady'],null,()=>Shangyang.build)
+ area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'basins',palace+'oriole',palace+'chamber',palace+'court-lady'],null,()=>Shangyang.build)
  const market='/worlds/tang-luoyang/regions/market/'
  const p=NorthMarket.at(0,0)
  area('northMarket',p.x,p.z,315,['timber',market+'street',market+'letter'],null,()=>NorthMarket.build)

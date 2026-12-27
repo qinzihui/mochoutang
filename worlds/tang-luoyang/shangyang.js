@@ -27,6 +27,7 @@ const Shangyang=(()=>{
   const rx=u-U-room.x,rz=z-room.z
   if(Math.abs(rx)<6.32&&Math.abs(rz)<4.32){
    if(Math.abs(rx)>5.68||rz< -3.68||rz>3.68&&Math.abs(rx+3.1)>1.02)return true
+   if(rx>4.76&&rz>-.95&&rz<2.96||rz< -2.67&&rx>-.69&&rx<2.69||Math.abs(rx+4.2)<.43&&Math.abs(rz)<3.23)return true
    if(rx> -1.38&&rx<1.53&&rz>.55&&rz<2.64)return true
   }
   if(Math.hypot(rx+4.6,rz-7.1)<.53)return true

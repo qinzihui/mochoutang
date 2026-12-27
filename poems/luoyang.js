@@ -67,7 +67,7 @@
  }
  function animate(t){
   const elapsed=last?Math.max(0,(t-last)*.001):0,dt=Math.min(.13,elapsed);last=t
-  const previous=S.time,sim=S.advance(stay.interval(elapsed))
+  const previous=S.time,sim=S.advance(film.running?elapsed*S.filmRate:stay.interval(elapsed))
   if(film.running)film.film(sim)
   else controls.explore(dt)
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -87,6 +87,7 @@
   audio.update(S,camera,dt)
   frame++
   light.draw(lake,ui.dirty||S.rate>=360||frame%[7,5,3][S.quality]===0)
+  if(film.running)film.afterDraw(canvas)
   if(ui.capture){
    const a=document.createElement('a');a.download='洛阳-'+S.calendar.date+'.png';a.href=canvas.toDataURL();a.click();ui.capture=false
   }

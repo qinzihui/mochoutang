@@ -1,16 +1,27 @@
+// The large niche and the carved escarpment share a single pair of physical maps.
+Longmen.acquireLimestone=(()=>{
+ let current,refs=0
+ function load(key){
+  const tex=new T.TextureLoader().load(Longmen.limestone[key])
+  if(key==='cliffBase')tex.colorSpace=T.SRGBColorSpace
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
+  return tex
+ }
+ return ()=>{
+  current??={base:load('cliffBase'),packed:load('cliffData')}
+  refs++
+  return {...current,dispose(){
+   if(--refs===0){current.base.dispose();current.packed.dispose();current=null}
+  }}
+ }
+})()
 // The cave mouth, soffit, sill and back are one folded surface with the west cliff.
 // No freestanding facades. The same tangent plane locates each carving and its plinth.
 Longmen.caves=({group,light})=>{
  const {sin,cos,abs,max,min,hypot,PI}=Math,L=Longmen,fade=Pond.smooth
  let seed=1456
  const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- const load=key=>{
-  const t=new T.TextureLoader().load(L.limestone[key])
-  if(key==='cliffBase')t.colorSpace=T.SRGBColorSpace
-  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
-  return t
- }
- const base=load('cliffBase'),packed=load('cliffData')
+ const quarry=L.acquireLimestone(),{base,packed}=quarry
  const rock=new T.MeshStandardMaterial({roughness:.91,side:T.DoubleSide,vertexColors:true})
  rock.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{cliffBase:{value:base},cliffData:{value:packed},coverSnow:light.U.coverSnow})
@@ -151,7 +162,7 @@ Longmen.caves=({group,light})=>{
     // Fold the upper edge down into the DEM behind the rim. No open back or end caps.
     const t=fade(top+10,229,y)
     const X=x-18*fold-33*(1-end)-12*t-19*fade(24,17,abs(z-12480))
-    const Y=mix(y,151,t)-58*(1-end)
+    const Y=mix(y,151,t)-58*(1-end)-16*fade(28,11,abs(z-12480))*fade(179,202,y)
     pos.push(X,Y,z);col.push(shade,shade,shade)
     if(i&&j)idx.push(k-n-1,k-n,k,k-n-1,k,k-1)
     if(i&&j&&i%4===0&&(j%3===0||j===n-1)){
@@ -187,5 +198,5 @@ Longmen.caves=({group,light})=>{
    const level=d<[28,78,120][S.quality]?0:d<[95,184,290][S.quality]?1:2
    for(let i=0;i<t.levels.length;i++)t.levels[i].visible=i===level&&d<840
   }
- },dispose(){base.dispose();packed.dispose()}}
+ },dispose(){quarry.dispose()}}
 }

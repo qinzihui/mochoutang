@@ -112,19 +112,93 @@ Longmen.shrine=({group,light})=>{
    m.rotation.x=.066;m.position.z-=.54*k
   }
  }
- // Niche wall, rock strata and projecting shoulders of the cliff.
- function rock(x,y){return .31*sin(x*1.3+sin(y*.78))+.24*cos(x*.84-y*.57)+.12*sin(x*3+y*2)+.09*cos(x*7-y*3.6)+.073*sin(y*4+x*.7)}
- surface(191,121,(u,v)=>{
-  const x=(u-.5)*54,y=v*(32+sin(x*.61)+2*sin(x*.4))-1,r=rock(x,y)
-  const wings=Pond.smooth(11,20,abs(x)),over=Pond.smooth(18,22,y)
-  const z=-2.74+wings*8.2+over*3.3+r*(.26+wings*.58+over*.41)-14*Pond.smooth(23,29,y)-13*Pond.smooth(18,27,abs(x))
-  return [x,y,z,.49+.146*r+.042*sin(x*5)+.25*over+.13*wings]
+ // One continuous escarpment. Its returns curl back into the west slope instead
+ // of ending as flat sheets beside the attendants. Coordinates are local metres.
+ const smooth=Pond.smooth
+ function ledge(t,y){
+  const bed=y+.38*sin(t*.27)+.065*sin(t*1.7)+.13*cos(t*.91+y*.59)
+  const strata=.16*Math.tanh(5*sin(2.25*bed+sin(bed*1.45)))+.067*sin(5.17*bed)
+  const joint=sin(t*1.34+.27*sin(.64*y)+.052*y+sin(t*.49))
+  const split=exp(-joint*joint*76)*smooth(-.5,.9,cos(t*.62+y*.37))
+  const chip=.054*sin(t*7.28+bed*1.6)*cos(bed*6.32)+.046*cos(t*4.93+bed*8.27)
+  return [strata+.2*Math.tanh(3*joint)+chip-.27*split,split]
+ }
+ surface(600,180,(u,v)=>{
+  const t=(u-.5)*100,a=abs(t),s=t<0?-1:1
+  const side=smooth(10,16,a),shoulder=smooth(28,37,a),back=smooth(34,50,a)
+  const top=26.2+1.04*sin(t*.42)+.51*cos(1.08*t)+.23*sin(t*3.12)-4.35*side-5.84*shoulder
+  const h=v*(top+8)-1.5,cap=smooth(top-2.4,top+6,h),crust=smooth(top-6,top,h)
+  const [r,split]=ledge(t,h)
+  const rough=.26+.6*side+.33*crust
+  const relief=r*rough+.37*sin(.97*t+h*.19)+.19*cos(2.35*t-.25*h)
+  const inset=.81*smooth(1.6,0,h)+.56*smooth(1.4,0,abs(h-.67))
+  let x=mix(a,16.25+.64*sin(h*.34+t*.62)+.28*sin(h*1.14),smooth(12,18,a))
+  let z=-2.81+.12*r
+  const cut=smooth(11,18,a)
+  z+=cut*(a-13.4)+3.15*smooth(18.2,22,h)*(1-side)
+  x+=side*(2.45*crust-relief-inset)
+  z+=relief*(.16+.72*crust)*(1-side)
+  // Round the outer buttress and turn it back into the main cliff.
+  x+=smooth(27,37,a)*7.6+back*10
+  z-=smooth(28,39,a)*12.8+back*41+cap*22
+  const flank=smooth(22,31,a)
+  z-=flank*(crust*3.9+smooth(1,18,h)*(4+s*1.1)+.77*sin(h*.65+s)+.24*cos(h*2.72+t*.34))
+  x+=flank*(.28*sin(h*.96+t*.49)+.89*smooth(6,0,h)+.81*s*crust)
+  const y=h-cap*11.7
+  const stain=.94+.07*sin(1.96*t)+.16*r-.35*split-.29*smooth(1.7,0,h)
+  const shade=stain*(.66+.21*side+.15*crust)
+  return [s*x,y,z,shade]
  })
- for(let s of [-1,1]){
-  surface(90,92,(u,v)=>{
-   const z=u*19-1,y=v*(23+2*sin(z*.52)),r=rock(z,y)
-   return [s*(15.34+1.5*sin(3*u)+.61*r+11*Pond.smooth(15,22,y)+6*Pond.smooth(12,18,z)),y,z,.56+.18*r]
+ // Weathered bedrock under the sculpture group, plus fallen limestone at
+ // the buttresses. These share the cliff's coordinates, draw and material.
+ surface(160,44,(u,v)=>{
+  const x=(u-.5)*35,z=-3+v*9.1
+  const r=ledge(x,z)[0],lip=smooth(1,.79,v+.027*r+.016*cos(x))
+  return [x,-.08+lip*(.18+.089*r+.046*sin(1.64*x+z)),z,.81+.19*r]
+ })
+ let seed=1691
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ for(const side of [-1,1])for(let i=0;i<93;i++){
+  const z=3+rnd()*15,w=.13+.78*rnd()**3,x=side*(z>14?16+(z-14)*.84+rnd()*2:13.44+rnd()*1.94)
+  const scale=.35+rnd()*.61,h=w*(.24+.82*rnd()),phase=rnd()*tau
+  surface(9,6,(u,v)=>{
+   const a=u*tau,r=w*cos((v-.5)*PI)*(.97+.19*sin(5*a+phase)+.073*cos(3*a+v*6))
+   return [x+r*cos(a),h*(sin((v-.5)*PI)+.18*cos(2*a+phase)*sin(v*PI)),z+scale*r*sin(a),.74+.21*v+.09*sin(a+phase)]
   })
+ }
+ const cliff=place(mesh())
+ cliff.name='奉先寺 · 石灰岩龛壁'
+ const quarry=Longmen.acquireLimestone?.()
+ if(quarry){
+  const rock=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.91,vertexColors:true})
+  rock.onBeforeCompile=sh=>{
+   Object.assign(sh.uniforms,{cliffBase:{value:quarry.base},cliffData:{value:quarry.packed},coverSnow:light.U.coverSnow,wet:light.U.wet})
+   sh.vertexShader='varying vec3 P;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nP=position;')
+   sh.fragmentShader='varying vec3 P;uniform sampler2D cliffBase,cliffData;uniform float coverSnow,wet;\n'+noiseGLSL+sh.fragmentShader.replace('#include <color_fragment>',`
+    float side=smoothstep(11.,16.,abs(P.x));
+    vec2 face=vec2(mix(abs(P.x),13.5+P.z,side)*sign(P.x),P.y);
+    float bed=P.y+.25*noise(face*.31)+.07*noise(face*1.72);
+    float dark=clouds(face*vec2(.53,.068)+.15*noise(face*.24));
+    vec2 st=vec2(face.x,bed)*vec2(.139,.189)+.035*noise(face*.61);
+    Relief detail=sampleRelief(cliffBase,cliffData,st,vec2(0.),0.);
+    vec3 broad=texture2D(cliffBase,face*.056+.03*noise(face*.26)).rgb;
+    vec3 grain=texture2D(cliffBase,vec2(face.x,bed)*vec2(.7,1.4)).rgb;
+    vec3 c=mix(detail.color,broad,.29)*(.67+grain*2.6);
+    c=mix(c,vec3(dot(c,vec3(.26,.55,.19))),.74)*1.43;
+    float seam=1.-smoothstep(.012,.095,abs(sin(3.05*bed+sin(bed*.86))));
+    float fissure=1.-smoothstep(.012,.04,abs(noise(face*vec2(.65,.11)+.07*noise(face*1.9))-.46));
+    c*=mix(vec3(1.13,1.05,.96),vec3(.38,.4,.41),smoothstep(.42,.83,dark));
+    c*=1.-.33*seam-.34*fissure*smoothstep(.27,.61,dark);
+    float up=abs(normalize(cross(dFdx(P),dFdy(P))).y);
+    float lichen=smoothstep(.51,.88,clouds(face*.35))*(.23+.62*up);
+    c=mix(c,vec3(.068,.083,.031),lichen);
+    c*=1.-wet*.25;
+    diffuseColor.rgb=mix(c,vec3(.78,.81,.83),coverSnow*up*up)*vColor.rgb;
+    detail.slope*=.9;
+   `)
+   finishSurface(sh)
+  }
+  cliff.material=rock
  }
  // Circular nimbus in low relief. Concentric lotus leaves and flame tips.
  oval(0,14.36,-2.48,6.08,6.08,.69,.65,88)
@@ -135,7 +209,7 @@ Longmen.shrine=({group,light})=>{
    return [r*sin(a),14.36+r*cos(a),-1.86+b*(.25-.18*abs(u-.5)),.63+.39*b]
   })
  }
- place(mesh()).name="山崖与背光"
+ place(mesh()).name="莲瓣背光"
  build(group,light.city,{construct({box,set,beam}){
   set('大像龛前庭',1284,12480,174.1,174)
   for(let i=-6;i<=6;i++)for(let j=0;j<16;j++)box(1271+2*j,173.83,12480+i*1.86,1.991,.22,1.852,0,.84+.096*sin(i*31+j))
@@ -145,11 +219,11 @@ Longmen.shrine=({group,light})=>{
    if(i<5)beam([x,174.65,z],[x+5,174.65,z],.095,.095,3)
   }
  }})
- return {update(camera,S){
+ return {dispose(){quarry?.dispose()},update(camera,S){
   const d=root.position.distanceTo(camera.position)*camera.fov/57
   for(const obj of root.children){
    const g=obj.geometry,{full,far}=g.userData
-   const near=d<([40,82,154][S.quality])*(obj.name.startsWith("卢舍那")?1:.61)
+   const near=obj===cliff?d<[28,69,141][S.quality]:d<([40,82,154][S.quality])*(obj.name.startsWith("卢舍那")?1:.61)
    g.setDrawRange(near?0:full,near?full:far)
    obj.castShadow=d<102
   }

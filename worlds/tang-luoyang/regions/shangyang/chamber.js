@@ -122,26 +122,12 @@ Shangyang.chamber=(pools,architecture,light)=>{
   }
  }
  box(decor,damask,0,.187,1.88,1.5,.044,1.05)
- for(let i=-2;i<=2;i++){
-  const panel=node(decor,-4.2,0,i*1.18);panel.rotation.y=i%2?.23:-.23
-  box(panel,jade,0,1.4,0,.11,2.6,1.21)
-  box(panel,paper,.059,1.55,0,.012,2.09,1.11)
-  for(const z of [-.55,.55])box(panel,gold,.076,1.54,z,.021,2.12,.018)
-  for(let j=0;j<8;j++)box(panel,dark,.09,.31,j*.135-.49,.02,.31,.026)
-  for(let j=0;j<12;j++){
-   const x=rand()*.86-.43
-   ball(panel,jade,.074,.81+rand()*.24,x,.01,.09+rand()*.22,.067)
-  }
- }
  // A low lacquered table, rolled paper, bronze footed lamp and hanging gauze.
  box(decor,wood,.39,.624,.99,1.89,.1,.62)
  box(decor,red,.39,.68,.99,1.93,.025,.64)
  box(decor,gold,.39,.65,.99,1.9,.012,.64)
  for(const s of [-1,1])for(const k of [-1,1])box(decor,dark,.39+s*.83,.38,.99+k*.21,.086,.42,.083)
- for(let j=0;j<3;j++){
-  rod(decor,paper,[-.45,.735+j*.011,.82+j*.122],[.08,.735+j*.011,.82+j*.122],.045)
-  rod(decor,red,[-.22,.735+j*.011,.82+j*.122],[-.18,.735+j*.011,.82+j*.122],.047)
- }
+ Shangyang.furnish(kit,decor,maps,{red,dark,gold,cream,jade,paper,wood,bronze,damask,pine})
  const lx=.78,lz=1.03
  for(const [a,b,r,R] of [[.69,.716,.117,.115],[.716,.76,.109,.022],[.76,.959,.019,.02],[.959,1,.046,.127],[1,1.024,.127,.128]])
   rod(decor,bronze,[lx,a,lz],[lx,b,lz],r,R,24)
@@ -191,7 +177,7 @@ Shangyang.chamber=(pools,architecture,light)=>{
    lady.root.position.set(X,0,Z+1.8)
    lady.root.rotation.y=2.84
   }
-  const age=clamp((S.calendar.year-755)/44,0,1)
+  const age=clamp((S.portraitYear-755)/44,0,1)
   if(lady.root.visible)lady.update(t,age)
   const flicker=1+.063*sin(t*13)+.047*sin(t*24.6)
   lamp.intensity=(1.35+1.25*(1-S.sky.daylight))*flicker*S.lamps/100
@@ -263,7 +249,7 @@ Shangyang.windowGarden=(room,{mat,node,rod,ball,box,batch},rand)=>{
   leaves.count=Math.round(count*S.plants.maple)
   leaf.color.setHex(0x66813d).lerp(new T.Color(0xed912d),S.plants.gold)
   flowers.count=Math.round(count*S.plants.peach)
-  snow.visible=S.memory.snow>.2
+  snow.visible=S.memory.snow>.01; snow.scale.y=.11*Pond.smooth(0,6,S.memory.snow)
   const ice=S.air.temp<1,rain=S.air.rain>.05
   drops.count=rain?Math.round(450*Math.min(1,S.air.rain)):Math.round(S.plants.petals*95)
   drops.material.color.setHex(ice?0xffffff:rain?0xaac4ea:0xffafaf)
@@ -351,4 +337,193 @@ Shangyang.coachwork=(pools,{node,box,mat,ball,rod,ring,curve,batch})=>{
    if(door.visible)door.rotation.y=-s*Math.PI*.5*(1-Pond.smooth(cues[2]-6,cues[2],t))
   }
  }}
+}
+
+// All fittings join the room's existing static batches, including the five-panel screen.
+Shangyang.furnish=(kit,decor,maps,palette)=>{
+ const {node,mesh,mat,box,rod,ball,ring}=kit
+ const {red,dark,gold,cream,jade,paper,wood,bronze,damask,pine}=palette
+ const {sin,cos,PI:pi}=Math,tau=pi*2
+ // One continuous ink landscape across five hinged leaves. The artwork is
+ // generated once per visit. Texture coordinates turn with each physical leaf.
+ const silk=new T.MeshStandardMaterial({color:0xfff7e2,side:T.DoubleSide,roughness:.95})
+ const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=640
+ const ctx=canvas.getContext('2d')
+ let seed=57
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ ctx.fillStyle='#e7cca1';ctx.fillRect(0,0,1600,640)
+ ctx.fillStyle='#ab5e43';ctx.beginPath();ctx.arc(1060,164,43,0,tau);ctx.fill()
+ for(let layer=0;layer<6;layer++){
+  const high=layer===5
+  const base=high?662:286+layer*51
+  const tint=['#aa9c7f','#898f80','#687e74','#516e65','#38574e','#213935'][layer]
+  for(let x=0;x<1600;x++){
+   const u=x+layer*312
+   const slope=.47+.21*sin(.011*u)+.21*cos(.024*u)+.08*sin(.043*u)+.03*cos(.108*u)
+   const island=high?1:1-.93*Math.exp(-((x-990)**2)/102000)
+   const peak=base-(high?155:242-layer*20)*slope*island-rand()*5
+   const g=ctx.createLinearGradient(0,peak,0,base)
+   g.addColorStop(0,tint);g.addColorStop(.85,tint+'48');g.addColorStop(1,tint+'00')
+   ctx.fillStyle=g;ctx.fillRect(x,peak,1,base-peak)
+   if(rand()<.085){
+    ctx.fillStyle=tint+'80';ctx.fillRect(x,peak+rand()*17,1,rand()*58)
+   }
+   if((high||layer===4)&&rand()>.966){
+    const height=9+rand()*(high?63:24)
+    ctx.fillStyle=tint;ctx.fillRect(x,peak-height,1.5,height)
+    for(let j=0;j<15;j++){
+     const dy=rand()*height*.75,w=2+dy*.27
+     ctx.fillRect(x-w+rand()*4,peak-height+dy,1.7*w,2+rand()*3)
+    }
+   }
+  }
+ }
+ for(let i=0;i<740;i++){
+  ctx.fillStyle=i%2?'#774a252a':'#fff7db45'
+  ctx.fillRect(rand()*1600,435+rand()*124,rand()*65,1)
+ }
+ for(let i=0;i<39000;i++){
+  ctx.fillStyle=i%2?'#fff3cc25':'#543c2721'
+  ctx.fillRect(rand()*1600,rand()*640,rand()*3,1)
+ }
+ silk.map=new T.CanvasTexture(canvas);silk.map.colorSpace=T.SRGBColorSpace;silk.map.anisotropy=4;maps.push(silk.map)
+ for(let i=-2;i<=2;i++){
+  const panel=node(decor,-4.2,0,i*1.18);panel.rotation.y=i%2?.23:-.23
+  box(panel,jade,0,1.4,0,.11,2.6,1.21)
+  box(panel,paper,.059,1.55,0,.012,2.09,1.11)
+  const sheet=new T.PlaneGeometry(1.044,1.98),uv=sheet.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+2-i)/5)
+  mesh(panel,sheet,silk,.069,1.55,0).rotation.y=pi/2
+  for(const z of [-.55,.55])box(panel,gold,.076,1.54,z,.021,2.12,.018)
+  for(const y of [.49,2.61])box(panel,gold,.076,y,0,.021,.023,1.13)
+  for(let j=0;j<8;j++)box(panel,dark,.09,.31,j*.135-.49,.02,.31,.026)
+ }
+ // Writing implements, inkstone and the bronze mirror on a separate stand.
+ const celadon=mat(0x7dafa1,.32),ink=mat(0x292122,.42),ochre=mat(0xb78850)
+ function vessel(g,m,x,y,z,h,r){
+  const profile=[[0,.63],[.07,.64],[.15,.75],[.38,1],[.59,.83],[.72,.4],[.9,.31],[.97,.44],[1,.43],[1,.31],[.85,.23],[.81,.02]]
+  const geo=new T.LatheGeometry(profile.map(([v,w])=>new T.Vector2(w*r,v*h)),28)
+  mesh(g,geo,m,x,y,z)
+ }
+ function cabinet(g,x,z,w){
+  const shelf=node(g,x,.14,z)
+  for(const s of [-1,1])for(const k of [-1,1])box(shelf,dark,s*(w*.5-.09),.36,k*.31,.092,.72,.086)
+  box(shelf,red,0,.737,0,w+.04,.095,.81)
+  box(shelf,gold,0,.71,0,w+.053,.012,.82)
+  box(shelf,wood,0,.43,0,w-.15,.5,.68)
+  for(let j=-1;j<=1;j++){
+   const a=(w-.17)/3
+   box(shelf,dark,j*a,.45,.352,a-.022,.45,.041)
+   box(shelf,red,j*a,.45,.377,a-.088,.38,.026)
+   ball(shelf,bronze,j*a,.48,.405,.06,.06,.02)
+   ring(shelf,gold,j*a,.435,.43,.049,.008)
+  }
+  return shelf
+ }
+ const stand=cabinet(decor,1,-3.34,2.91)
+ box(stand,dark,0,.87,0,.68,.16,.34)
+ for(const s of [-1,1])rod(stand,bronze,[s*.239,.91,0],[s*.381,1.38,0],.027)
+ rod(stand,bronze,[0,1.36,-.027],[0,1.36,.027],.38,.38,52)
+ ring(stand,gold,0,1.36,.037,.368,.021)
+ ring(stand,bronze,0,1.36,.036,.277,.017)
+ for(let j=0;j<18;j++){
+  const a=j*tau/18
+  ball(stand,gold,.327*cos(a),1.36+.327*sin(a),.052,.009,.009,.008)
+ }
+ vessel(stand,celadon,-.91,.79,0,.47,.16)
+ for(let i=0;i<2;i++){
+  box(stand,red,.93,.868+i*.15,0,.53,.139,.376)
+  box(stand,gold,.93,.918+i*.15,0,.542,.014,.385)
+ }
+ const side=cabinet(decor,5.41,1,3.28);side.rotation.y=-pi/2
+ vessel(side,celadon,.77,.79,0,.66,.226)
+ vessel(side,cream,.25,.79,.07,.36,.13)
+ for(const x of [-3,3,5]){
+  box(decor,jade,x,2.09,-3.775,1.12,2.04,.035)
+  for(const s of [-1,1])rod(decor,gold,[x-.625,2.09+s*1.02,-3.76],[x+.625,2.09+s*1.02,-3.76],.024)
+  const cloth=new T.PlaneGeometry(.944,1.67),uv=cloth.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+(x===5?4:x===3?3:1))/5)
+  mesh(decor,cloth,silk,x,2.09,-3.747)
+ }
+ for(const s of [-1,1]){
+  // Draped valance and tassels.
+  box(decor,damask,3*s,3.54,3.793,5.95,.48,.087)
+  for(let j=0;j<30;j++){
+   const x=s*(j+.5)*.2
+   rod(decor,bronze,[x,3.3,3.708],[x,3.24,3.708],.01,.024)
+  }
+ }
+ for(let i=-1;i<=1;i++){
+  const z=1.079+i*.091
+  rod(decor,paper,[-.43,.733,z],[-.094,.733,z],.039)
+  rod(decor,ochre,[-.45,.733,z],[-.08,.733,z],.015)
+  rod(decor,red,[-.275,.733,z],[-.24,.733,z],.041)
+ }
+ // Shallow gold inlay and soft contact darkening, baked into the lacquer.
+ const painted=(w,h,x,y,z,width,depth,paint)=>{
+  const c=document.createElement('canvas');c.width=w;c.height=h
+  paint(c.getContext('2d'))
+  const m=mat(0xffffff,.61)
+  m.map=new T.CanvasTexture(c);m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=4;maps.push(m.map)
+  mesh(decor,new T.PlaneGeometry(width,depth),m,x,y,z).rotation.x=-pi/2
+ }
+ painted(1024,340,.39,.693,.99,1.925,.636,p=>{
+  p.fillStyle='#76241d';p.fillRect(0,0,1024,340)
+  for(let i=0;i<2700;i++){
+   p.fillStyle=i%2?'#fee2aa17':'#20060b1e'
+   p.fillRect(rand()*1024,rand()*340,rand()*86,.56)
+  }
+  for(const i of [6,10,21]){
+   p.strokeStyle=i===10?'#321911':'#cca361';p.lineWidth=i===10?4:1.6
+   p.strokeRect(i,i,1024-i*2,340-i*2)
+  }
+  for(let i=0;i<110;i++)for(const y of [16,324]){
+   p.fillStyle='#c28e50';p.fillRect(21+9*i,y,3,2)
+  }
+  for(const [x,z,w,h] of [[1.13,1.185,.116,.1],[1.099,.911,.181,.196],[.78,1.03,.179,.172],[-.27,1.08,.303,.226],[.225,1.03,.41,.274]]){
+   p.save();p.translate(512+(x-.39)*531,170+(z-.99)*534);p.scale(w*530,h*530)
+   const shade=p.createRadialGradient(0,0,.37,0,0,1)
+   shade.addColorStop(0,'#150806e0');shade.addColorStop(1,'#15080600')
+   p.fillStyle=shade;p.fillRect(-1,-1,2,2);p.restore()
+  }
+ })
+ box(decor,paper,.225,.696,1.03,.483,.004,.339)
+ painted(768,540,.225,.6984,1.03,.482,.338,p=>{
+  p.fillStyle='#f3dcad';p.fillRect(0,0,768,540)
+  for(let i=0;i<5400;i++){
+   p.fillStyle='#a0663025';p.fillRect(rand()*768,rand()*540,7*rand(),1)
+  }
+  p.strokeStyle='#b76f4366';p.lineWidth=2
+  p.strokeRect(28,29,712,482)
+  for(let x=48;x<730;x+=60){p.beginPath();p.moveTo(x,34);p.lineTo(x,501);p.stroke()}
+  p.fillStyle='#473025';p.font='42px KaiTi,STKaiti,serif';p.textAlign='center'
+  const lines=['宿空房秋夜長','夜長無寐天不明','耿耿殘燈背壁影','蕭蕭暗雨打窗聲']
+  lines.forEach((line,i)=>[...line].forEach((c,j)=>p.fillText(c,678-i*60+rand()*3,92+j*54+rand()*4)))
+ })
+ painted(768,768,0,.166,1.01,3.82,3.76,p=>{
+  p.fillStyle='#234a48';p.fillRect(0,0,768,768)
+  for(let i=0;i<768;i+=3){
+   p.fillStyle='#14231e40';p.fillRect(i,0,1,768);p.fillRect(0,i,768,1)
+  }
+  for(let a=0;a<4;a++){
+   p.fillStyle='#984539';p.fillRect(8,8,752,40)
+   p.fillStyle='#c19458';p.fillRect(8,8,752,2);p.fillRect(8,46,752,2)
+   for(let i=0;i<22;i++){
+    p.save();p.translate(29+i*34,28);p.fillStyle='#e5be80'
+    for(let j=0;j<6;j++){p.rotate(pi/3);p.beginPath();p.ellipse(8,0,6,2.9,0,0,tau);p.fill()}
+    p.restore()
+   }
+   p.translate(768,0);p.rotate(pi/2)
+  }
+ })
+ box(decor,ink,1.099,.713,.911,.18,.038,.242)
+ ball(decor,pine,1.1,.736,.927,.069,.006,.081)
+ rod(decor,ochre,[-.27,.709,.776],[.147,.709,.788],.009)
+ rod(decor,ink,[.147,.709,.788],[.198,.708,.79],.009,.001)
+ vessel(decor,celadon,1.13,.693,1.185,.154,.086)
+ // Pierced apron under the low table and repeated inlay along its outer edge.
+ for(const s of [-1,1]){
+  box(decor,dark,.39,.532,.99+s*.232,1.731,.081,.04)
+  for(let i=-8;i<=8;i++)ring(decor,gold,.39+i*.095,.53,.99+s*.256,.021,.004)
+ }
 }

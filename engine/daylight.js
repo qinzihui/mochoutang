@@ -267,17 +267,50 @@ function update(S){
   clip.constant=.01-S.water.level-(camera.position.z>8050||Math.abs(Longmen.margin(camera.position.x,camera.position.z))<900?Longmen.waterAt(camera.position.z)-127.5:0)
  }
 
+ // Pools at different altitudes cannot use the river's projection. Both palace
+ // pools share one offscreen pass, and only when visible in the main frustum.
+ const surfaces=new Set(),frustum=new T.Frustum(),matrix=new T.Matrix4()
+ function addReflector(height,waterGroup){
+  const tex=new T.WebGLRenderTarget(640,384,{type:target.texture.type})
+  const vp={value:new T.Matrix4()},reflection={value:tex.texture}
+  const item={height,waterGroup,tex,vp,reflection,active:false,
+   dispose(){surfaces.delete(item);tex.dispose()}}
+  surfaces.add(item)
+  return item
+ }
+ function reflect(y,out,vp){
+  mirror.copy(camera);mirror.position.y=2*y-camera.position.y
+  if(out!==target){mirror.zoom*=.88;mirror.updateProjectionMatrix()}
+  const dir=camera.getWorldDirection(new V());dir.y*=-1
+  mirror.up.set(0,-1,0);mirror.lookAt(mirror.position.clone().add(dir));mirror.updateMatrixWorld()
+  vp.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+  clip.constant=.01-y
+  renderer.setRenderTarget(out)
+  renderer.render(scene,mirror)
+ }
  function draw(lake,refresh){
   if(refresh){
    renderer.shadowMap.needsUpdate=true
-   mirror.copy(camera);mirror.position.y=-2*clip.constant+.02-camera.position.y
-   const dir=camera.getWorldDirection(new V());dir.y*=-1
-   mirror.up.set(0,-1,0);mirror.lookAt(mirror.position.clone().add(dir));mirror.updateMatrixWorld()
-   U.vp.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
-   lake.visible=false;renderer.clippingPlanes=[clip];renderer.setRenderTarget(target)
-   renderer.render(scene,mirror);renderer.clippingPlanes=[];renderer.setRenderTarget(null);lake.visible=true
+   const y=.01-clip.constant
+   if(surfaces.size)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   const old=lake.visible
+   lake.visible=false;renderer.clippingPlanes=[clip]
+   for(const item of surfaces){
+    item.active=item.waterGroup.visible;item.waterGroup.visible=false
+   }
+   try{
+    reflect(y,target,U.vp)
+    for(const item of surfaces){
+     if(item.active&&camera.position.y>item.height&&item.waterGroup.children.some(m=>frustum.intersectsObject(m)))
+      reflect(item.height,item.tex,item.vp)
+    }
+   }finally{
+    clip.constant=.01-y
+    for(const item of surfaces)item.waterGroup.visible=item.active
+    renderer.clippingPlanes=[];renderer.setRenderTarget(null);lake.visible=old
+   }
   }
   post.draw()
  }
- return {post,U,city,land,water,update,draw,target,key,sky,hemi}
+ return {addReflector,post,U,city,land,water,update,draw,target,key,sky,hemi}
 }

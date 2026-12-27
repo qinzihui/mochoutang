@@ -24,7 +24,7 @@
 
 [![上阳东院窗前的白发宫人和院中桃花](docs/guide/white-hair.jpg)](https://qinzihui.github.io/mochoutang/shangyang.html)
 
-打开「诗境」里的「情景演绎」，从十六岁入宫看到六十岁白发。四十四年在同一扇窗前流过。末尾跟随宫莺飞出宫墙，镜头回到雍陶笔下的天津桥。也可以在上阳宫地图选「东院廊前」，沿桃树旁的石径步行入室。
+打开「诗境」里的「情景演绎」，从十六岁入宫看到六十岁白发。窗外四季渐变，宫人渐生白发。可在演绎栏选 0.25× 到 8×，暂停后也能调整。末尾跟随宫莺飞出宫墙，镜头回到雍陶笔下的天津桥。也可以在上阳宫地图选「东院廊前」，沿桃树旁的石径步行入室。
 
 ## 从魏王堤骑到龙门
 
@@ -86,6 +86,8 @@ node tests/calendar.cjs
 node tests/banks.cjs
 npm install --no-save --no-package-lock playwright
 node tests/tours.cjs
+node tests/film-speed.cjs speed
+node tests/courtyard.cjs art
 node tests/white.cjs white
 node tests/white.cjs white-mobile mobile
 node tests/regions.cjs
