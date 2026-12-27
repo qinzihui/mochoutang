@@ -222,6 +222,8 @@ Shangyang.oriole=group=>{
   root.visible=pos.distanceTo(camera.position)<48&&f<1&&(S.plants.willow>.25||S.followTime!=null)
   flower.visible=root.visible&&flowers.visible
   if(!root.visible)return
+  const incoming=S.epoch!=null&&S.clock<12
+  if(incoming){dir.negate();flower.visible=false}
   root.position.copy(pos)
   const spread=smooth(145.82,146.41,t),peck=smooth(142,143.6,t)*smooth(145.18,144,t)
   root.rotation.y=mix(-PI/2,Math.atan2(-dir.z,dir.x),spread)

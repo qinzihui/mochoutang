@@ -6,6 +6,11 @@ function filmDirector(S,camera,actors,garden,guide,$){
   if(tour<0)return
   // Hand the flight back to the simulation at the current position.
   if(S.followTime>=135)S.birdEpoch=S.clock-(S.followTime-135)
+  if(S.epoch!=null){
+   S.epoch=null
+   S.initialWeather={type:S.weather,at:S.time}
+   S.weather='自动'
+  }
   S.followTime=null;S.rate=savedRate;S.paused=false;tour=shot=-1;setStage(false);rig.point=camera.position.clone();rig.yaw=-camera.rotation.y;rig.pitch=camera.rotation.x
   rig.fov=camera.fov;rig.mode=2;horse.visible=rig.auto=rig.mounted=false;$('line').textContent=''
  }
@@ -32,11 +37,29 @@ function filmDirector(S,camera,actors,garden,guide,$){
   $('pauseFilm').textContent=S.paused?'继续':'暂停'
   $('filmBar').style.transform='scaleX('+tour/p.shots.at(-1)[0]+')'
   $('veil').style.opacity=.82*(1-clamp(Math.min(tour-start,end-tour)/.48,0,1))
-  const from=p.origin==='world'?((x,y,z)=>new V(x,y,z)):p.origin==='city'?((u,v,y)=>{const [x,z]=world(u,v);return new V(x,y,z)}):A
+  const palace=([x,h,z])=>Shangyang.at(x,z,Shangyang.H+h)
+  const from=p.origin==='palace'?((...args)=>palace(args)):p.origin==='world'?((x,y,z)=>new V(x,y,z)):p.origin==='city'?((u,v,y)=>{const [x,z]=world(u,v);return new V(x,y,z)}):A
   let pos=from(...a).lerp(from(...b),q)
 
   if(p.oriole)S.followTime=tour
-  const flight=target==='oriole'?Shangyang.bird(tour):null
+  if(p.birdTrack){
+   const j=p.birdTrack.findIndex(k=>k[0]>tour)
+   const [x,y]=p.birdTrack[j-1],[X,Y]=p.birdTrack[j]
+   S.followTime=mix(y,Y,(tour-x)/(X-x))
+  }
+  if(p.epochs&&S.epoch>=0){
+   const [cue]=p.epochs[S.epoch],next=p.epochs[S.epoch+1]?.[0]??Infinity
+   const [first,last,birth]=p.ageTrack||[]
+   if(tour>=first&&tour<last)$('chapter').textContent=p.scenes[i]+'　'+(S.calendar.year-birth)+' 岁'
+   $('veil').style.opacity=Math.max(Number($('veil').style.opacity),1-clamp(Math.min(tour-cue,next-tour)/.5,0,1))
+  }
+  const coach=target==='coach'||target==='passenger'
+  if(coach){
+   const z=Shangyang.coach(tour)
+   pos=palace([mix(a[0],b[0],q),mix(a[1],b[1],q),z+mix(a[2],b[2],q)])
+   target=target==='passenger'?[0,2.01,z]:[0,1.6,z-1.22]
+  }
+  const flight=target==='oriole'?Shangyang.bird(S.followTime):null
   if(flight){
    const padding=camera.aspect<1?Math.max(1,.65/camera.aspect):1
    pos.set(...a).lerp(new V(...b),q).multiplyScalar(padding).add(flight.pos)
@@ -45,7 +68,12 @@ function filmDirector(S,camera,actors,garden,guide,$){
    target==='sun'||target==='moon'?pos.clone().addScaledVector(S.sky[target].dir,800).add(new V(0,target==='moon'?-108:0,0)):
    target==='song'?new V(44070,1489-S.bend*186,20940):from(...target)
   const horseShot=p.horseShots?.[i],subject=p.subjects?.[i]
-  horse.visible=!!horseShot
+  horse.visible=!!horseShot||coach
+  if(!horse.visible)rig.velocity=0
+  if(coach){
+   horse.position.copy(Shangyang.at(0,Shangyang.coach(tour)-3.08,135.14))
+   horse.rotation.set(0,6.45*D,0);rig.velocity=1.1
+  }
   if(subject){
    const target=garden.subjects[subject]
    if(target){
@@ -53,7 +81,7 @@ function filmDirector(S,camera,actors,garden,guide,$){
     pos.copy(focus).add(new V(.61,.075,1).multiplyScalar(subject==='perch'?2.4-q*.91:1.9-q*1.02))
    }
   }
-  if(horse.visible){
+  if(horseShot){
    let x=horseShot==='saddle'?mix(a[0],b[0],q):214.5-3*q
    horse.position.copy(along(x));horse.lookAt(along(x+1));rig.velocity=horseShot==='saddle'?1.1:.45
    if(horseShot==='saddle'){pos.copy(horse.position);pos.y+=2.59;focus=along(x-15,130.15)}
@@ -71,6 +99,6 @@ function filmDirector(S,camera,actors,garden,guide,$){
   $('line').style.opacity=Math.min(1,Math.sin(Math.PI*((tour-marks[index])/(marks[index+1]-marks[index])))*4)
  }
  return {take,film,get running(){return tour>=0},start(cue=0){
-  guide.stop();rig.mounted=rig.auto=rig.lead=rig.crouch=S.paused=false;rig.mode=0;rig.scope=false;tour=cue;savedRate=S.rate;const p=presets[S.preset];rig.velocity=0;setRate(p,0);if(cue)S.seek(S.time+60*p.minutes[p.shots.findIndex(a=>cue<a[0])]);setStage(true)
+  guide.stop();rig.mounted=rig.auto=rig.lead=rig.crouch=S.paused=false;rig.mode=0;rig.scope=false;tour=cue;savedRate=S.rate;const p=presets[S.preset];rig.velocity=0;if(p.epochs){S.rate=1;S.epoch=-1;S.clock=cue;S.advance(0)}setRate(p,0);if(cue&&p.minutes)S.seek(S.time+60*p.minutes[p.shots.findIndex(a=>cue<a[0])]);setStage(true)
  }}
 }

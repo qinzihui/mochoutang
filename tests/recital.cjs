@@ -19,10 +19,11 @@ require('./browser.cjs')(async p=>{
    const el=document.querySelector('#poetry')
    el.value=id;el.dispatchEvent(new Event('input'));document.querySelector('#tour').click()
   },id)
-  for(let i=0;i<(id==='yong'?12:8);i++){
+  const shots=await p.evaluate(id=>presets[id].shots.length,id)
+  for(let i=0;i<shots;i++){
    const view=await p.evaluate(async i=>{
-    const dt=worldState().state.preset==='zhang'?10000:15000
-    window.jump=i?dt:dt*.55
+    const s=worldState().state,shots=presets[s.preset].shots
+    window.jump=((shots[i][0]+(shots[i-1]?.[0]||0))*.5-s.clock)*1000
     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)
     return worldState().state.view
    },i)

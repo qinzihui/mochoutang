@@ -7,7 +7,7 @@ function atlas(S,{$,stops,controls}){
   ['伊阙',1420,12170,1920,[12,13,14,21,23,24,25,26,27,28,29,30,31],[[30,-62,2],[26,-55,-6],[13,-61,3],[21,41,22]]],
   ['奉先寺',1070,13480,206,[15,16,17,18,19,20,22,32,33],[[22,5,-20],[16,-5,-16],[15,37,-1],[18,-22,12],[17,30,4]]],
   ['古道',1600,6500,21500,[0,1,11,12,13,15,16],[[0,-52,4],[11,53,0],[12,-55,-12],[16,54,6]]],
-  ['上阳宫',-1757,507,388,[37,38,39,40,41,36],[[37,-52,15],[38,-47,-28],[39,56,-14],[41,52,0]]]
+  ['上阳宫',-1757,507,388,[37,38,39,40,41,36,44,45],[[44,42,-30],[37,-52,15],[38,-47,-28],[39,56,-14],[41,52,0]]]
  ]
  let current=-1,project
  const make=(tag,attrs={},parent=svg)=>{
@@ -23,7 +23,7 @@ function atlas(S,{$,stops,controls}){
   const q=search.value.trim()
   let hits=0
   stops.forEach(([name],i)=>{
-   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':i<36?'李白':i<42?'雍陶上阳宫':'张籍桥北秋思')
+   const aliases=Object.values(presets).filter(p=>p.landmarks.includes(i)).map(p=>p.author+p.title).join('')+(i<11?'洛阳':i<34?'龙门':i<36?'李白':i>=44?'白居易上阳宫东院':i<42?'雍陶上阳宫':'张籍桥北秋思')
    const b=list.children[i]
    b.hidden=q?!(name+aliases).includes(q):!groups[current][4].includes(i)
    if(!b.hidden)hits++
@@ -65,7 +65,7 @@ function atlas(S,{$,stops,controls}){
    const shore=sign=>sample(-2100,-1500,u=>world(u,river(u)+sign*width(u)))
    poly(shore(-1).concat(shore(1).reverse()),bank,1,water)
    const outline=(x,z,w,d,fill)=>poly([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>Shangyang.project(x+a*w/2,z+b*d/2)),'#bf9659',1,fill)
-   outline(0,11,210,152,'#384b39')
+   outline(0,11,210,152,'#384b39');outline(58,-40,12,8,'#c68f53')
    for(const side of [-1,1]){
     outline(67*side,0,49,19,'#825038');outline(25*side,45.5,26,19,water)
    }

@@ -45,14 +45,14 @@ require('./browser.cjs')(async p=>{
   if(f!=='presets/luoyang.js')return route.fulfill({path:path.resolve(f)})
   const extra=`
   for(let i=0;i<300;i++)presets['test'+i]={id:'test'+i,title:'模拟长题目的预设作品'+i,author:'测试',lines:Array(90).fill('试读第'+i+'篇')}
-  presets['dumu-jingu']={...planned[1],lines:['测试']}
+  presets['dumu-jingu']={...planned.find(p=>p.id==='dumu-jingu'),lines:['测试']}
   `
   return route.fulfill({contentType:'application/javascript',body:fs.readFileSync(f,'utf8')+extra})
  })
  await p.setViewportSize({width:390,height:844})
  await p.goto('http://study.test/index.html#poems')
- assert.equal(await p.locator('#titles button').count(),308)
- assert.equal(await p.locator('#plannedList div').count(),2)
+ assert.equal(await p.locator('#titles button').count(),await p.evaluate(()=>Object.keys(presets).length))
+ assert.equal(await p.locator('#plannedList div').count(),1)
  await p.fill('#poemSearch','试读第299篇')
  await p.tap('[data-poem="test299"]')
  await p.waitForSelector('#illustration')
@@ -61,6 +61,6 @@ require('./browser.cjs')(async p=>{
  await p.tap('#toIndex')
  await p.fill('#poemSearch','金谷园')
  assert.equal(await p.locator('#titles button').count(),1)
- console.log('308 entries, long text, default art, promotion from planned OK')
+ console.log('300 extra entries, long text, default art, promotion from planned OK')
  assert.deepEqual(errors,[])
 },{viewport:{width:390,height:844},hasTouch:true,isMobile:true}).catch(e=>{console.error(e);process.exitCode=1})

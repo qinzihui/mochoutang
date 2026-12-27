@@ -50,7 +50,7 @@ header,nav,footer,#pad{position:fixed}header{left:4vw;top:4vh;font:clamp(38px,5v
   </section>
  </div>
 </dialog>
-<script src="presets/luoyang.js"></script>
+<script src="presets/luoyang.js?v=white1"></script>
 <script>
 let seed=99,R=()=>((seed=seed*16807%2147483647)/2147483647),pi=Math.PI,c
 function canvas(w,h,s=1){let a=document.createElement('canvas');a.width=w*s;a.height=h*s;c=a.getContext('2d');c.scale(s,s);return a}
@@ -130,4 +130,4 @@ manuscript.open(i===1)
 
 let ac,timer;function sound(b){if(timer){clearInterval(timer);timer=0;ac.close();b.style.color='';return}ac=new AudioContext();b.style.color='#ffb049';let ring=()=>{let t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[196,220,293.66,329.63,392,440][Math.floor(R()*6)];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+4);o.connect(g).connect(ac.destination);o.start();o.stop(t+4)};ring();timer=setInterval(ring,2500)}
 </script>
-<script src="ui/manuscript.js"></script></html>
+<script src="ui/manuscript.js?v=white1"></script></html>

@@ -39,7 +39,9 @@ function landmarks(){
   ['月下东望',A(7,-52),A(143,-21,163),{fov:42}]
  ],Shangyang.stops(),[
    ['秋思寄书',NorthMarket.at(.3,3.55),NorthMarket.at(-.08,.35,1.2),{fov:43}],
-   ['桥北市集',NorthMarket.at(15,6),NorthMarket.at(-9,1,1.8),{fov:53}]
+   ['桥北市集',NorthMarket.at(15,6),NorthMarket.at(-9,1,1.8),{fov:53}],
+   ['上阳东院',Shangyang.at(59.88,-40.65),Shangyang.at(58, -38.2,136.33),{fov:42}],
+   ['东院廊前',Shangyang.at(54.9,-27.9),Shangyang.at(55.4,-36,137.25),{fov:60}]
  ])
 }
 class RegionSet {
@@ -63,7 +65,7 @@ const regionFiles=new Map()
 function loadRegionScript(path){
  if(!regionFiles.has(path))regionFiles.set(path,new Promise((resolve,reject)=>{
   const file=document.createElement('script')
-  file.src=path+((/\/(shangyang|market)\//.test(path))?'?v=autumn1':'?v=yong1')
+  file.src=path+((/\/(shangyang|market)\//.test(path))?'?v=white1':'?v=yong1')
   file.onload=resolve
   file.onerror=()=>{regionFiles.delete(path);reject(Error('区域资源不可用 '+path))}
   document.head.append(file)
@@ -109,7 +111,7 @@ function registerRegions(regions,{life,light,garden,disposeTree,stops,lake,city}
  area('shrine',1264,12480,980,['carving','relief'])
  area('monastery',1070,13476,1790,['forest','temple','carving','votive','timber','altar','garden'])
  const palace='/worlds/tang-luoyang/regions/shangyang/'
- area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'oriole'],null,()=>Shangyang.build)
+ area('shangyang',Shangyang.perch.x,Shangyang.perch.z,1150,['timber','forest',palace+'palace',palace+'oriole',palace+'chamber',palace+'court-lady'],null,()=>Shangyang.build)
  const market='/worlds/tang-luoyang/regions/market/'
  const p=NorthMarket.at(0,0)
  area('northMarket',p.x,p.z,315,['timber',market+'street',market+'letter'],null,()=>NorthMarket.build)

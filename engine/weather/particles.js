@@ -37,7 +37,9 @@ function precipitation(scene){
     (Math.abs(z-river(x)+width(x))<42||Shangyang.name(camera.position)==='上阳宫')&&S.air.rain<.1&&S.plants.petals>.1
   seeds.geometry.setDrawRange(0,Math.round((235+90*S.quality)*S.plants.petals))
 
-  batch.visible=S.air.rain>0;geo.setDrawRange(0,Math.min(n,(S.quality+1)*190*S.air.rain))
+  const indoors=S.city&&camera.position.y<Shangyang.H+4.6&&Shangyang.inside(x,z)
+  if(indoors)seeds.visible=false
+  batch.visible=!indoors&&S.air.rain>0;geo.setDrawRange(0,Math.min(n,(S.quality+1)*190*S.air.rain))
   u.time.value=S.clock;u.snow.value=seeds.visible||S.air.temp<1?1:0;u.light.value=.46+.49*S.sky.daylight
   u.wind.value.set(Math.cos(S.air.angle*D),Math.sin(S.air.angle*D)).multiplyScalar(S.air.wind)
  }}

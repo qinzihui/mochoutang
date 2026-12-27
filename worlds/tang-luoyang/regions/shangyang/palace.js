@@ -69,7 +69,7 @@ Shangyang.build=({group,light})=>{
   flush()
   for(const s of [-1,1]){
    hall(67*s,0,48,18,2,'配殿','bank',H)
-   hall(59*s,-42,32,14,1,'后苑',false,H)
+   if(s<0)hall(59*s,-42,32,14,1,'后苑',false,H)
    set('长廊',s*92,42,H+6,H)
    for(let i=0;i<17;i++)for(const j of [-1,1])post(s*92+j*2,H,11+i*4,4,.23)
    box(s*92,H+3.85,43,5,.34,66,3)
@@ -188,14 +188,14 @@ Shangyang.build=({group,light})=>{
  }
  pools.add(petals)
  const oldPaint=new T.Color(0x8c774a),springTurf=new T.Color(0x82994b),white=new T.Color(0xe4e3df)
- const oriole=Shangyang.oriole(group)
- return {dispose(){disposeFittings();pines.dispose()},update(camera,S){
+ const oriole=Shangyang.oriole(group),chamber=Shangyang.chamber(pools,architecture,light)
+ return {dispose(){disposeFittings();pines.dispose();chamber.dispose()},update(camera,S){
   pines.update(camera,S)
   turf.material.color.copy(oldPaint).lerp(springTurf,S.plants.grass).lerp(white,light.U.coverSnow.value)
   petals.count=Math.round(2600*S.plants.petals*(1-light.U.coverSnow.value))
   group.visible=S.city||S.followTime!=null
   basin.roughness=.19+.09*Math.sin(S.clock*1.8)
-  oriole(camera,S)
+  oriole(camera,S);chamber.update(camera,S)
  }}
 }
 

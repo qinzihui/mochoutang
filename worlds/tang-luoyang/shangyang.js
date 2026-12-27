@@ -4,13 +4,17 @@ const Shangyang=(()=>{
  const gate={z:87,clear:3.35,bay:3.65}
  const project=(x,z)=>world(U+x,V+z)
  const at=(x,z,y=H)=>{const [a,b]=project(x,z);return new T.Vector3(a,y,b)}
+ const room={x:58,z:-40,w:6,d:4}
+ function inside(u,v){return Math.abs(u-U-room.x)<room.w&&Math.abs(v-V-room.z)<room.d}
  function name(p){
   const [u,v]=local(p.x,p.z)
+  if(inside(u,v))return '上阳东院'
   if(Math.abs(u-U)<134&&Math.abs(v-V)<104)return '上阳宫'
   if(u<-240&&u>-2040&&Math.abs(v-river(u)+width(u))<49)return '洛水北岸'
  }
  function floor(u,v){
   const x=Math.abs(u-U),z=v-V
+  if(inside(u,v))return H+.13
   if(x<10.5&&Math.abs(z-gate.z)<5)return H+.14
   if(x<3.9&&z>gate.z+4.8&&z<gate.z+24.67)return H+.02
   if(x>105||z< -65||z>gate.z)return
@@ -20,6 +24,13 @@ const Shangyang=(()=>{
  }
  function blocked(u,v){
   const x=Math.abs(u-U),z=v-V
+  const rx=u-U-room.x,rz=z-room.z
+  if(Math.abs(rx)<6.32&&Math.abs(rz)<4.32){
+   if(Math.abs(rx)>5.68||rz< -3.68||rz>3.68&&Math.abs(rx+3.1)>1.02)return true
+   if(rx> -1.38&&rx<1.53&&rz>.55&&rz<2.64)return true
+  }
+  if(Math.hypot(rx+4.6,rz-7.1)<.53)return true
+  if(u<U&&Math.abs(x-59)<16.4&&Math.abs(z+42)<7.4)return true
   if(x>107||z< -67||z>92)return false
   if(Math.abs(z-gate.z)<4.12&&x>gate.clear-.54&&x<10.4)return true
   if(z>89)return false
@@ -45,5 +56,6 @@ const Shangyang=(()=>{
   pos.y+=Math.sin(f*35)*Math.min(1,f*16)*.32
   return {f,pos,dir}
  }
- return {U,V,H,gate,at,project,name,floor,blocked,stops,perch,bird}
+ const coach=t=>108-1.38*clamp(t-12,0,34)
+ return {coach,U,V,H,room,inside,gate,at,project,name,floor,blocked,stops,perch,bird}
 })()

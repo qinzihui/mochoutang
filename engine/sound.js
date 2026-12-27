@@ -1,7 +1,7 @@
 // Procedural soundscape, only started after an explicit user gesture.
 function soundscape(world){
  let instrument,ac,master,air,filter,stream,flow,next=0,beat=0,bell=0,music=0,note=0
- let songbird,trill=0
+ let songbird,trill=0,lastGate=-1
  let flute,breath,voice,playAt=0,phrase=0,heard=false,origin
  const prefs=world.sound
  function start(){
@@ -122,7 +122,19 @@ function soundscape(world){
     for(let j=0;j<2+S.plants.willow*3;j++)tone(1950+j*170,3260-j*120,.15,.017,pan,j*.21)
     next=t+2+Math.random()*4+(1-S.plants.willow)**3*32
   }
-  if(S.view.velocity>.15&&beat<t){
+  // A heavy latch, followed by footsteps receding down the east passage.
+  const gate=presets[S.preset].carriage?.[2],elapsed=S.clock-gate
+  if(S.epoch!=null&&Number.isFinite(elapsed)&&!S.paused&&prefs.sound){
+   if(lastGate<0&&elapsed>=0&&elapsed<.3){
+    tone(157,33,.62,.34);tone(392,74,.28,.13,-.1,.062)
+   }
+   if(elapsed>=.2&&elapsed<8&&beat<t){
+    const v=.14*Math.exp(-elapsed*.38)
+    tone(194,53,.21,v,elapsed*.09);tone(98,45,.12,v*.48,elapsed*.09,.042);beat=t+.55
+   }
+   lastGate=elapsed
+  }else if(S.epoch==null)lastGate=-1
+  if(S.view.velocity>.15&&!S.paused&&beat<t){
     tone(Math.abs(u)<11?365:149,54,.133,.12);tone(79,38,.16,.1,0,.046);beat=t+.51/S.view.velocity
   }
   if(a.z<10600&&S.sky.sun.alt<0&&S.sky.sun.alt>-9&&bell<t){

@@ -46,7 +46,7 @@ details button{margin:4px 0}
 #terms button,#stops button{padding:3px;margin:0}
 dd{margin:0;text-align:right;color:var(--gold)}
 p,#verse{white-space:pre-line;line-height:1.85;color:#ced9d3;font-size:13px}
-#verse{font:19px/1.8 serif;letter-spacing:.15em;text-align:center}
+#verse{max-height:min(32dvh,265px);overflow:auto;overscroll-behavior:contain;font:19px/1.8 serif;letter-spacing:.15em;text-align:center}
 #poetry,#graph{width:100%}
 #graph{height:190px;touch-action:none}
 #line{position:absolute;bottom:22%;width:100%;font:28px ink,serif;text-align:center;text-shadow:0 1px 4px black}

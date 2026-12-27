@@ -6,7 +6,7 @@ const manuscript=(()=>{
  // Only optional artwork and display order live here. New presets work without these.
  const prints=new Map(Object.entries({
   meng:'songshan',bai:'weiwang',wei:'ducks',libai:'flute',
-  'dufu-longmen':'longmen',yong:'tianjin',zhang:'letter'
+  'dufu-longmen':'longmen',yong:'tianjin',zhang:'letter','bai-shangyang':'white-hair'
  }))
  const poems=Object.values(presets)
  const order=[...prints.keys()]
